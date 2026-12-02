@@ -136,14 +136,24 @@ class EclipseFlowTests {
     }
 
     @Test
-    void infectionIsNeverSentToPlayers() throws Exception {
+    void infectionIsNeverSentToPlayersAndMatrizCanFakeTheReading() throws Exception {
+        String state = "/api/master/players/" + ana.playerId() + "/state";
+        assertEquals(200, call("PATCH", state, master.token(), "{\"infection\":67}").status());
         String me = call("GET", "/api/player/me", ana.token(), null).body();
         assertFalse(me.contains("infection"), me);
         assertTrue(me.contains("\"biometrics\""), me);
         assertTrue(me.contains("\"anomaly\":true"), "Ana (67%) debe ver anomalías: " + me);
 
         String overview = call("GET", "/api/master/overview", master.token(), null).body();
-        assertTrue(overview.contains("\"infection\":0"), overview);
+        assertTrue(overview.contains("\"infection\":67"), overview);
+
+        // biometría falsa: MATRIZ enseña NOMINAL aunque la gestación siga subiendo
+        Resp faked = call("PATCH", state, master.token(), "{\"fakeBiometrics\":true}");
+        assertTrue(faked.body().contains("\"fakeBiometrics\":true") && faked.body().contains("\"infection\":67"), faked.body());
+        me = call("GET", "/api/player/me", ana.token(), null).body();
+        assertTrue(me.contains("\"status\":\"NOMINAL\",\"anomaly\":false"), me);
+
+        assertEquals(200, call("PATCH", state, master.token(), "{\"infection\":0,\"fakeBiometrics\":false}").status());
     }
 
     @Test

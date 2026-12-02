@@ -136,7 +136,10 @@ export const api = {
       request<Message>("POST", "/api/master/messages", body),
     setModule: (playerId: string, module: GameModule, patch: { locked?: boolean; visible?: boolean }) =>
       request<ModuleState[]>("PATCH", `/api/master/players/${playerId}/modules/${module}`, patch),
-    setState: (playerId: string, patch: { health?: number; infection?: number; privateVars?: string }) =>
+    setState: (
+      playerId: string,
+      patch: { health?: number; infection?: number; privateVars?: string; fakeBiometrics?: boolean },
+    ) =>
       request<PlayerState>("PATCH", `/api/master/players/${playerId}/state`, patch),
     revoke: (playerId: string) => request<void>("POST", `/api/master/players/${playerId}/revoke`),
     /** Sin código: el servidor genera uno aleatorio. Devuelve el código en claro (única vez). */

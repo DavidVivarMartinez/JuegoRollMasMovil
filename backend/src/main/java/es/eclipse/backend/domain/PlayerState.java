@@ -28,6 +28,10 @@ public class PlayerState {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** MATRIZ falsea la lectura: el jugador ve NOMINAL sea cual sea la infección (la gestación del portador). */
+    @Column(name = "fake_biometrics", nullable = false)
+    private boolean fakeBiometrics;
+
     protected PlayerState() {}
 
     public PlayerState(UUID playerId, int health, int infection) {
@@ -43,6 +47,13 @@ public class PlayerState {
     }
 
     public void update(Integer health, Integer infection, String privateVars) {
+        update(health, infection, privateVars, null);
+    }
+
+    public void update(Integer health, Integer infection, String privateVars, Boolean fakeBiometrics) {
+        if (fakeBiometrics != null) {
+            this.fakeBiometrics = fakeBiometrics;
+        }
         if (health != null) {
             this.health = clamp(health);
         }
@@ -59,5 +70,6 @@ public class PlayerState {
     public int getHealth() { return health; }
     public int getInfection() { return infection; }
     public String getPrivateVars() { return privateVars; }
+    public boolean isFakeBiometrics() { return fakeBiometrics; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

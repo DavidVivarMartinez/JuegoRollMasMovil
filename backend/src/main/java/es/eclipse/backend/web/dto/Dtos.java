@@ -62,6 +62,9 @@ public final class Dtos {
     /** Lectura biométrica que ve el jugador: derivada de la infección, sin revelar el porcentaje. */
     public record BiometricsDto(int health, String status, boolean anomaly) {
         public static BiometricsDto from(PlayerState s) {
+            if (s.isFakeBiometrics()) {
+                return new BiometricsDto(s.getHealth(), "NOMINAL", false);
+            }
             int infection = s.getInfection();
             String status;
             if (infection < 20) {
@@ -167,13 +170,15 @@ public final class Dtos {
     }
 
     /** Estado completo (con infección). Solo para el máster. */
-    public record PlayerStateDto(UUID playerId, int health, int infection, String privateVars, Instant updatedAt) {
+    public record PlayerStateDto(UUID playerId, int health, int infection, String privateVars, Instant updatedAt,
+                                 boolean fakeBiometrics) {
         public static PlayerStateDto from(PlayerState s) {
-            return new PlayerStateDto(s.getPlayerId(), s.getHealth(), s.getInfection(), s.getPrivateVars(), s.getUpdatedAt());
+            return new PlayerStateDto(s.getPlayerId(), s.getHealth(), s.getInfection(), s.getPrivateVars(), s.getUpdatedAt(),
+                    s.isFakeBiometrics());
         }
 
         public static PlayerStateDto defaults(UUID playerId) {
-            return new PlayerStateDto(playerId, 100, 0, "{}", null);
+            return new PlayerStateDto(playerId, 100, 0, "{}", null, false);
         }
     }
 

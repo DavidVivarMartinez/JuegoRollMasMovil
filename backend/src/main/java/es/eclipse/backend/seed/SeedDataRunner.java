@@ -109,7 +109,7 @@ public class SeedDataRunner implements ApplicationRunner {
                     .findFirst()
                     .ifPresent(sp -> {
                         p.renameCharacter(sp.character());
-                        states.findById(p.getId()).ifPresent(st -> st.update(sp.health(), sp.infection(), null));
+                        states.findById(p.getId()).ifPresent(st -> st.update(sp.health(), sp.infection(), null, false));
                     });
         }
         contentSeeder.reload(sessionId);

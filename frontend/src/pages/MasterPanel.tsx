@@ -395,7 +395,7 @@ export default function MasterPanel() {
       patchPlayer(playerId, (p) => ({ ...p, modules }));
     }).catch(() => undefined);
 
-  const setState = (playerId: string, patch: { health?: number; infection?: number }) =>
+  const setState = (playerId: string, patch: { health?: number; infection?: number; fakeBiometrics?: boolean }) =>
     guard(async () => {
       const state = await api.master.setState(playerId, patch);
       patchPlayer(playerId, (p) => ({ ...p, state }));
@@ -790,7 +790,7 @@ function PlayerCard({
   onCompose: () => void;
   onManage: () => void;
   onModule: (module: GameModule, patch: { locked: boolean; visible: boolean }) => void;
-  onState: (patch: { health?: number; infection?: number }) => void;
+  onState: (patch: { health?: number; infection?: number; fakeBiometrics?: boolean }) => void;
   onRevoke: () => void;
 }) {
   return (
@@ -808,7 +808,17 @@ function PlayerCard({
 
       <div className="mt-3 space-y-2">
         <Stepper label="SALUD" value={p.state.health} tone="green" onCommit={(v) => onState({ health: v })} />
-        <Stepper label="INFECCIÓN" value={p.state.infection} tone="red" onCommit={(v) => onState({ infection: v })} />
+        <Stepper label="GESTACIÓN" value={p.state.infection} tone="red" onCommit={(v) => onState({ infection: v })} />
+        <button
+          type="button"
+          onClick={() => onState({ fakeBiometrics: !p.state.fakeBiometrics })}
+          title="MATRIZ falsea su lectura: el jugador ve NOMINAL aunque la gestación suba"
+          className={`flex min-h-[36px] w-full items-center justify-center rounded border px-2 text-[10px] tracking-widest ${
+            p.state.fakeBiometrics ? "border-term-amber text-term-amber" : "border-term-line text-term-dim"
+          }`}
+        >
+          {p.state.fakeBiometrics ? "BIOMETRÍA FALSA: ACTIVA (VE NOMINAL)" : "BIOMETRÍA FALSA: NO"}
+        </button>
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-1.5">

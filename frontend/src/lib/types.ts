@@ -173,6 +173,8 @@ export interface PlayerState {
   infection: number;
   privateVars: string;
   updatedAt: string | null;
+  /** MATRIZ falsea su lectura: el jugador ve NOMINAL aunque la gestación suba */
+  fakeBiometrics?: boolean;
 }
 
 export interface PlayerOverview {
