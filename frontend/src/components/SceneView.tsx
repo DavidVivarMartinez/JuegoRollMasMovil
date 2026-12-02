@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { fogCellAt, initials, isRevealed, setCells, STATION_VIEWBOX } from "../lib/display";
 import type { DisplayFog, DisplayScene, DisplayToken, Sector } from "../lib/types";
 import StationMap from "./StationMap";
@@ -27,6 +27,8 @@ interface Props {
   onSelectToken?: (id: string | null) => void;
   onMoveToken?: (id: string, x: number, y: number, final: boolean) => void;
   onFogChange?: (fog: DisplayFog, final: boolean) => void;
+  /** capa encima de la escena (por ejemplo, la hora junto al REC de los escenarios), según el tamaño pintado */
+  hud?: (size: { w: number; h: number }) => ReactNode;
 }
 
 type Drag =
@@ -63,6 +65,7 @@ export default function SceneView({
   onSelectToken,
   onMoveToken,
   onFogChange,
+  hud,
 }: Props) {
   const outerRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -205,7 +208,7 @@ export default function SceneView({
               <StationMap sectors={sectors} viewBox={STATION_VIEWBOX} className="h-full w-full" />
             </div>
           )}
-          {sceneKey.startsWith("MAP:") &&
+          {(sceneKey.startsWith("MAP:") || sceneKey.startsWith("ZONE:")) &&
             (imageUrl ? (
               isVideo ? (
                 <video
@@ -273,6 +276,12 @@ export default function SceneView({
                   <line key={`h${r}`} x1={0} y1={r + 1} x2={fog.cols} y2={r + 1} stroke="rgba(57,255,138,0.18)" strokeWidth={0.03} />
                 ))}
             </svg>
+          )}
+
+          {hud && (
+            <div className="pointer-events-none absolute inset-0" style={{ zIndex: 1 }}>
+              {hud(size)}
+            </div>
           )}
 
           {/* fichas */}

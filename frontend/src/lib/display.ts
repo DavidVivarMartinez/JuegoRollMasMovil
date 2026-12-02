@@ -1,4 +1,5 @@
 import type { DisplayFog, DisplayScene, DisplayState, DisplayToken, MapImage, PlayerSummary } from "./types";
+import { ZONE_ASPECT } from "./zones";
 
 /** El plano de la estación se recorta a la franja donde hay sectores (viewBox del SVG y proporción de la escena). */
 export const STATION_VIEWBOX = "0 14 100 72";
@@ -23,6 +24,7 @@ export function mapIdOf(sceneKey: string): number | null {
 /** Proporción ancho/alto de la escena (1 si es un mapa que aún no conocemos). */
 export function sceneAspect(sceneKey: string, maps: MapImage[]): number {
   if (sceneKey === "STATION") return STATION_ASPECT;
+  if (sceneKey.startsWith("ZONE:")) return ZONE_ASPECT;
   const id = mapIdOf(sceneKey);
   const map = id == null ? undefined : maps.find((m) => m.id === id);
   return map ? map.width / map.height : 16 / 9;
@@ -78,12 +80,13 @@ export function playerToken(p: PlayerSummary, index: number): DisplayToken {
 /**
  * Garantiza que la escena existe y que tiene la ficha de cada jugador (las nuevas aparecen abajo a la izquierda).
  * Un mapa nuevo empieza con la niebla activa y todo cubierto, para que no se vea nada que el máster no haya revelado.
- * El plano de la estación no: ya oculta los sectores desconocidos. Al volver a un mapa se conserva lo revelado.
+ * El plano de la estación no: ya oculta los sectores desconocidos. Los escenarios tampoco: son la sala en la que
+ * entran, y se ve entera (el máster puede activar la niebla). Al volver a un mapa se conserva lo revelado.
  */
 export function ensureScene(state: DisplayState, key: string, players: PlayerSummary[], aspect: number): DisplayState {
   if (key === "NONE") return state;
   const existing: DisplayScene | undefined = state.scenes[key];
-  const scene: DisplayScene = existing ?? { tokens: [], fog: { ...emptyFog(12, aspect), enabled: key !== "STATION" } };
+  const scene: DisplayScene = existing ?? { tokens: [], fog: { ...emptyFog(12, aspect), enabled: key.startsWith("MAP:") } };
   const tokens = [...scene.tokens];
   players.forEach((p, i) => {
     if (!tokens.some((t) => t.playerId === p.id)) tokens.push(playerToken(p, i));

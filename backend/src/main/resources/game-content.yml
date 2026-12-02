@@ -417,4 +417,149 @@ game:
 
             El sujeto no está en la estación. El sujeto viaja hacia la estación.
 
+  # Escenarios de la pantalla de mesa (imágenes en escenarios/). Los objetos los asigna el máster desde la vista de máster.
+  zones:
+    - id: criosueno
+      name: Criosueño
+      group: Transporte · cubierta A
+    - id: cocina
+      name: Cocina y comedor
+      group: Transporte · cubierta A
+      variants: [despues]
+    - id: nucleo
+      name: Núcleo de MATRIZ
+      group: Transporte · cubierta A
+    - id: puente
+      name: Puente
+      group: Transporte · cubierta A
+    - id: esclusa
+      name: Esclusa y trajes EVA
+      group: Transporte · cubierta B
+      items:
+        - code: OBJ-26
+          name: Traje EVA
+          description: 15 minutos de oxígeno. Ponérselo cuesta un asalto. Imprescindible en el acto 5.
+          usable: true
+    - id: enfermeria
+      name: Enfermería
+      group: Transporte · cubierta B
+      variants: [apagon, huida]
+    - id: taller
+      name: Taller
+      group: Transporte · cubierta B
+      items:
+        - code: OBJ-25
+          name: Picana
+          description: Montarla pide Electricidad. 1D6 y aturde a un humano; a la criatura la hace retroceder. 4 cargas.
+          quantity: 4
+          consumable: true
+    - id: pasillo_b
+      name: Pasillo B y escalera
+      group: Transporte · cubierta B
+      variants: [apagon, huida]
+    - id: bodega1
+      name: Bodega 1
+      group: Transporte · cubierta C
+      variants: [apagon, huida]
+    - id: bodega2
+      name: Bodega 2 y contenedor 7-ALFA
+      group: Transporte · cubierta C
+    - id: maquinas
+      name: Sala de máquinas
+      group: Transporte · cubierta C
+      variants: [apagon, huida]
+    - id: hangar
+      name: Hangar y lanzadera
+      group: Transporte · cubierta C
+      variants: [apagon, huida]
+    - id: conducto4
+      name: Conducto 4
+      group: Transporte · cubierta C
+    - id: e_bahia
+      name: Bahía 2
+      group: Estación Erebus
+      variants: [emergencia]
+    - id: e_nexus7
+      name: NEXUS-7
+      group: Estación Erebus
+      items:
+        - code: OBJ-19
+          name: Botiquín de la NEXUS-7
+          description: Con una tirada de Primeros auxilios, cura 1D6 PV. 2 usos.
+          quantity: 2
+          consumable: true
+        - code: OBJ-20
+          name: Bombonas de oxígeno
+          description: Cada una suma 5 minutos de oxígeno en el acto 5.
+          quantity: 2
+          consumable: true
+    - id: e_pasillo
+      name: Corredor principal
+      group: Estación Erebus
+      variants: [emergencia]
+    - id: e_enfermeria
+      name: Enfermería de Erebus
+      group: Estación Erebus
+    - id: e_puente
+      name: Puente y comunicaciones
+      group: Estación Erebus
+      items:
+        - code: OBJ-21
+          name: Código 7-7-3-1-EREBUS
+          description: Código de anulación de oficial. Abre los registros sellados de la terminal y hace falta para apagar a MATRIZ.
+          usable: false
+    - id: e_almacen_fria
+      name: Almacén de seguridad y cámara fría
+      group: Estación Erebus
+      items:
+        - code: OBJ-16
+          name: Detector de movimiento
+          description: Un pitido por metro. Pita igual por todo lo que respira. Imprescindible en la caza del acto 3.
+        - code: OBJ-17
+          name: Redes
+          description: Cada una inmoviliza un asalto a la criatura mientras es pequeña (acto 3). A la adulta, nada.
+          quantity: 2
+          consumable: true
+        - code: OBJ-18
+          name: Bengalas
+          description: Luz durante un minuto. Es fuego: la criatura retrocede un asalto.
+          quantity: 3
+          consumable: true
+        - code: OBJ-22
+          name: Tarjeta de Castellanos
+          description: Abre el sector 17 y la cámara de contención del laboratorio.
+    - id: e_sector17
+      name: Sector 17
+      group: Estación Erebus
+      items:
+        - code: OBJ-23
+          name: Cortador térmico
+          description: Fuego en cono de 3 m. La criatura huye; a un humano, 2D6. 6 cargas.
+          quantity: 6
+          consumable: true
+    - id: e_laboratorio
+      name: Laboratorio central
+      group: Estación Erebus
+      variants: [emergencia]
+      items:
+        - code: OBJ-24
+          name: Tableta de Mar
+          description: Pide contraseña. Contiene el vídeo de Mar (DOC-12).
+    - id: p_lanzadera
+      name: Lanzadera por dentro
+      group: Planetoide
+    - id: p_ruta
+      name: La ruta
+      group: Planetoide
+    - id: p_modulo
+      name: Módulo de descenso
+      group: Planetoide
+      items:
+        - code: OBJ-27
+          name: Llave de la baliza
+          description: Sin ella, la baliza del Pozo 9 no emite.
+    - id: p_pozo9
+      name: Pozo 9
+      group: Planetoide
+
   # fin

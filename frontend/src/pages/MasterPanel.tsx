@@ -44,6 +44,7 @@ import {
   type ServerEvent,
   type SessionDto,
   type SessionStatus,
+  type Zone,
 } from "../lib/types";
 
 type View = "crew" | "send" | "station" | "log" | "table";
@@ -152,6 +153,7 @@ export default function MasterPanel() {
   // ---- pantalla de mesa (TV)
   const [display, setDisplay] = useState<DisplayState | null>(null);
   const [maps, setMaps] = useState<MapImage[]>([]);
+  const [zones, setZones] = useState<Zone[]>([]);
   const [online, setOnline] = useState<Set<string>>(new Set());
   const deviceId = useRef(Math.random().toString(36).slice(2, 10)).current;
   const revCounter = useRef(0);
@@ -190,6 +192,7 @@ export default function MasterPanel() {
       setOverview(ov);
       setOnline(new Set(ov.connected ?? []));
       setMaps(table.maps);
+      setZones(table.zones ?? []);
       if (!pendingDisplay.current && !savingDisplay.current) setDisplay(table.state);
       setClockOffset(Date.parse(ov.serverTime) - Date.now());
       setFeed(sortFeed([...msgs.map(messageItem), ...msgs.filter((m) => m.readAt).map(readItem), ...acts.map(actionItem)]));
@@ -328,6 +331,19 @@ export default function MasterPanel() {
       else if (flushTimer.current === undefined) flushTimer.current = window.setTimeout(() => void flushDisplay(), 100);
     },
     [deviceId, flushDisplay],
+  );
+
+  /** El reloj lo calcula el servidor; aquí solo se copia, porque el eco de DISPLAY lleva mi rev y se ignora. */
+  const clockAction = useCallback(
+    async (action: "START" | "PAUSE" | "RESET") => {
+      try {
+        const st = await api.master.displayClock(action);
+        setDisplay((prev) => (prev ? { ...prev, clock: st.clock } : prev));
+      } catch (e) {
+        showError(e);
+      }
+    },
+    [showError],
   );
 
   const refreshMaps = useCallback(async () => {
@@ -703,6 +719,10 @@ export default function MasterPanel() {
           sectors={overview?.map ?? []}
           display={display}
           maps={maps}
+          zones={zones}
+          items={overview?.items ?? []}
+          onAssignItem={(input) => void createItem(input)}
+          onClock={(action) => void clockAction(action)}
           tvOnline={tvOnline}
           session={overview?.session ?? null}
           clockOffset={clockOffset}

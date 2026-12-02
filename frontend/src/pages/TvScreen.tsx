@@ -6,8 +6,9 @@ import { clearSession, loadSession } from "../lib/auth";
 import { mapIdOf, sceneAspect } from "../lib/display";
 import { useKeepAlive } from "../lib/keepAlive";
 import { isVideoType, useMapImage } from "../lib/mapImages";
+import { clockElapsedMs, formatClock, useNow, useZoneImage, zoneIdOf } from "../lib/zones";
 import { useRealtime } from "../lib/realtime";
-import type { DisplayBootstrap, DisplayState, MapImage, Sector, ServerEvent, SessionDto } from "../lib/types";
+import type { DisplayBootstrap, DisplayState, MapImage, Sector, ServerEvent, SessionClock, SessionDto } from "../lib/types";
 import { useWakeLock } from "../lib/wakeLock";
 
 /**
@@ -105,7 +106,10 @@ export default function TvScreen() {
 
   const state = boot?.state;
   const sceneKey = state?.scene ?? "NONE";
-  const imageUrl = useMapImage(mapIdOf(sceneKey));
+  const zoneId = zoneIdOf(sceneKey);
+  const mapUrl = useMapImage(mapIdOf(sceneKey));
+  const zoneUrl = useZoneImage(zoneId, state?.variant ?? "normal");
+  const imageUrl = zoneId ? zoneUrl : mapUrl;
   const aspect = sceneAspect(sceneKey, boot?.maps ?? []);
   const isVideo = isVideoType(boot?.maps.find((m) => m.id === mapIdOf(sceneKey))?.contentType);
   const overlay = state?.overlay;
@@ -133,6 +137,7 @@ export default function TvScreen() {
             isVideo={isVideo}
             sectors={boot.sectors}
             variant="tv"
+            hud={zoneId ? (size) => <ZoneClock clock={state?.clock} offsetMs={clockOffset} size={size} /> : undefined}
           />
         </div>
       )}
@@ -199,7 +204,7 @@ export default function TvScreen() {
 function Splash({ subtitle }: { subtitle: string }) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-[2vh] text-center">
-      <div className="text-[1.2vw] tracking-[0.6em] text-term-dim">CORPORACIÓN · NEXUS-7</div>
+      <div className="text-[1.2vw] tracking-[0.6em] text-term-dim">COMPAÑÍA ESTIGIA · TRANSPORTE TX-41</div>
       <div className="glitch text-[6vw] font-bold tracking-[0.15em] text-term-green drop-shadow-[0_0_30px_rgba(57,255,138,0.5)]">
         PROTOCOLO: ECLIPSE
       </div>
@@ -207,6 +212,24 @@ function Splash({ subtitle }: { subtitle: string }) {
         {subtitle}
         <span className="blink">_</span>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Hora ficticia de la cámara: el reloj de la sesión, debajo del REC que llevan dibujado los escenarios
+ * (alineado con su margen derecho). No se ve hasta que el máster lo arranca.
+ */
+function ZoneClock({ clock, offsetMs, size }: { clock: SessionClock | null | undefined; offsetMs: number; size: { w: number; h: number } }) {
+  const now = useNow(1000);
+  if (!clock || (!clock.runningSince && clock.elapsedMs <= 0)) return null;
+  const text = formatClock(clockElapsedMs(clock, now + offsetMs));
+  return (
+    <div
+      className="absolute font-mono tabular-nums text-term-green"
+      style={{ right: size.w * 0.024, top: size.h * 0.058, fontSize: Math.max(10, size.h * 0.018), opacity: 0.75, letterSpacing: "0.08em" }}
+    >
+      {text}
     </div>
   );
 }

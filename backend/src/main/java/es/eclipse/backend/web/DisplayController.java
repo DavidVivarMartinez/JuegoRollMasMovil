@@ -57,7 +57,37 @@ public class DisplayController {
                 .body(map.getData());
     }
 
+    /** Escenario para la TV (la variante de luz por parámetro). Van dentro del jar y no cambian: se cachean. */
+    @GetMapping("/api/display/zones/{id}/image")
+    @PreAuthorize("hasAnyRole('MASTER','DISPLAY')")
+    public ResponseEntity<byte[]> zoneImage(@PathVariable String id, @RequestParam(required = false) String variant) {
+        return webp(display.zoneTvImage(id, variant));
+    }
+
+    /** Vista de máster del escenario: nombres, pistas y objetos marcados. Nunca llega a la TV. */
+    @GetMapping("/api/master/zones/{id}/image")
+    @PreAuthorize("hasRole('MASTER')")
+    public ResponseEntity<byte[]> zoneMasterImage(@PathVariable String id) {
+        return webp(display.zoneMasterImage(id));
+    }
+
+    private static ResponseEntity<byte[]> webp(byte[] data) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("image/webp"))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePrivate())
+                .body(data);
+    }
+
     // ---- escritura (máster)
+
+    /** Reloj de la sesión: {"action": "START" | "PAUSE" | "RESET"}. La hora la pone el servidor. */
+    @PostMapping("/api/master/display/clock")
+    @PreAuthorize("hasRole('MASTER')")
+    public DisplayState clock(@AuthenticationPrincipal EclipsePrincipal me, @RequestBody ClockRequest request) {
+        return display.clock(me, request == null ? null : request.action());
+    }
+
+    public record ClockRequest(String action) {}
 
     @PutMapping("/api/master/display")
     @PreAuthorize("hasRole('MASTER')")

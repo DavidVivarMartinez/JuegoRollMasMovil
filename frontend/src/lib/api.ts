@@ -167,6 +167,9 @@ export const api = {
     deleteFile: (id: number) => request<void>("DELETE", `/api/master/files/${id}`),
 
     saveDisplay: (state: DisplayState) => request<DisplayState>("PUT", "/api/master/display", state),
+    /** Reloj de la sesión (hora ficticia de la TV): lo arranca, lo para o lo pone a cero el servidor. */
+    displayClock: (action: "START" | "PAUSE" | "RESET") =>
+      request<DisplayState>("POST", "/api/master/display/clock", { action }),
     /** Acceso de la pantalla de mesa para abrirla en otra ventana o monitor (desconecta la TV que hubiera). */
     displayLink: () => request<JoinResponse>("POST", "/api/master/display/link"),
     uploadMap: (image: Blob, name: string, width: number, height: number) =>

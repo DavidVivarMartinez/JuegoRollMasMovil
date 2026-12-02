@@ -15,11 +15,13 @@ import es.eclipse.backend.web.dto.DisplayDtos.DisplayState;
 import es.eclipse.backend.web.dto.DisplayDtos.Fog;
 import es.eclipse.backend.web.dto.DisplayDtos.Overlay;
 import es.eclipse.backend.web.dto.DisplayDtos.SceneState;
+import es.eclipse.backend.web.dto.DisplayDtos.SessionClock;
 import es.eclipse.backend.web.dto.DisplayDtos.Token;
 import es.eclipse.backend.web.dto.Dtos.SessionDto;
 import es.eclipse.backend.web.dto.MapImageDto;
 import es.eclipse.backend.web.error.ActionRejectedException;
 import es.eclipse.backend.web.error.NotFoundException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,18 +56,20 @@ public class DisplayService {
     private final PlayerRepository players;
     private final GameSessionRepository sessions;
     private final MapService mapService;
+    private final ZoneService zones;
     private final RealtimePublisher publisher;
     private final AuditService audit;
     private final JsonMapper json;
 
     public DisplayService(DisplayStateRepository states, MapImageRepository maps, PlayerRepository players,
-                          GameSessionRepository sessions, MapService mapService, RealtimePublisher publisher,
-                          AuditService audit, JsonMapper json) {
+                          GameSessionRepository sessions, MapService mapService, ZoneService zones,
+                          RealtimePublisher publisher, AuditService audit, JsonMapper json) {
         this.states = states;
         this.maps = maps;
         this.players = players;
         this.sessions = sessions;
         this.mapService = mapService;
+        this.zones = zones;
         this.publisher = publisher;
         this.audit = audit;
         this.json = json;
@@ -82,14 +86,18 @@ public class DisplayService {
                 currentState(sessionId),
                 maps.listInfo(sessionId),
                 me.isMaster() ? mapService.forSession(sessionId) : mapService.forPlayer(sessionId),
-                java.time.Instant.now());
+                zones.catalog(me.isMaster()),
+                Instant.now());
     }
 
     @Transactional(readOnly = true)
     public DisplayState currentState(UUID sessionId) {
         Set<Long> mapIds = mapIds(sessionId);
         return states.findById(sessionId)
-                .map(r -> sanitize(json.readValue(r.getStateJson(), DisplayState.class), mapIds))
+                .map(r -> {
+                    DisplayState stored = json.readValue(r.getStateJson(), DisplayState.class);
+                    return withClock(sanitize(stored, mapIds, zones.variantsById()), cleanClock(stored.clock()));
+                })
                 .orElseGet(() -> defaultState(sessionId));
     }
 
@@ -103,11 +111,42 @@ public class DisplayService {
     @Transactional
     public DisplayState save(EclipsePrincipal master, DisplayState incoming) {
         UUID sessionId = master.sessionId();
-        DisplayState clean = sanitize(incoming, mapIds(sessionId));
+        // el reloj de la sesión no lo toca el cliente: se conserva el guardado (ver clock)
+        SessionClock clock = currentState(sessionId).clock();
+        return store(sessionId, withClock(sanitize(incoming, mapIds(sessionId), zones.variantsById()), clock));
+    }
+
+    /** Arranca, para o pone a cero el reloj de la sesión, con la hora del servidor. */
+    @Transactional
+    public DisplayState clock(EclipsePrincipal master, String action) {
+        UUID sessionId = master.sessionId();
+        DisplayState current = currentState(sessionId);
+        SessionClock c = current.clock();
+        Instant now = Instant.now();
+        SessionClock next = switch (action == null ? "" : action.toUpperCase()) {
+            case "START" -> c.runningSince() != null ? c : new SessionClock(c.elapsedMs(), now);
+            case "PAUSE" -> c.runningSince() == null ? c
+                    : new SessionClock(c.elapsedMs() + Math.max(0, now.toEpochMilli() - c.runningSince().toEpochMilli()), null);
+            case "RESET" -> SessionClock.STOPPED;
+            default -> throw new ActionRejectedException("Acción de reloj no válida: START, PAUSE o RESET");
+        };
+        audit.log(sessionId, master.playerId(), master.name(), "CLOCK", action.toUpperCase(), null);
+        return store(sessionId, withClock(current, next));
+    }
+
+    private DisplayState store(UUID sessionId, DisplayState clean) {
         String body = json.writeValueAsString(clean);
         states.findById(sessionId).ifPresentOrElse(r -> r.update(body), () -> states.save(new DisplayStateRecord(sessionId, body)));
         publisher.toDisplay(sessionId, "DISPLAY", clean);
         return clean;
+    }
+
+    public byte[] zoneTvImage(String id, String variant) {
+        return zones.tvImage(id, variant);
+    }
+
+    public byte[] zoneMasterImage(String id) {
+        return zones.masterImage(id);
     }
 
     @Transactional
@@ -148,7 +187,8 @@ public class DisplayService {
         Map<String, SceneState> scenes = new LinkedHashMap<>(current.scenes());
         scenes.remove(key);
         String scene = key.equals(current.scene()) ? "STATION" : current.scene();
-        save(master, new DisplayState(current.rev(), scene, scenes, current.overlay(), current.glitch(), current.showCountdown()));
+        save(master, new DisplayState(current.rev(), scene, scenes, current.overlay(), current.glitch(), current.showCountdown(),
+                current.variant(), current.clock()));
         publishMaps(sessionId);
         audit.log(sessionId, master.playerId(), master.name(), "MAP_DELETE", map.getName(), null);
     }
@@ -177,7 +217,8 @@ public class DisplayService {
         }
         Map<String, SceneState> scenes = new LinkedHashMap<>();
         scenes.put("STATION", new SceneState(tokens, new Fog(false, 12, 12, "0".repeat(144))));
-        return new DisplayState("server", "STATION", scenes, new Overlay("NONE", null, null), false, true);
+        return new DisplayState("server", "STATION", scenes, new Overlay("NONE", null, null), false, true,
+                ZoneService.NORMAL, SessionClock.STOPPED);
     }
 
     static Token playerToken(Player p, int index) {
@@ -201,9 +242,10 @@ public class DisplayService {
     // ---------------------------------------------------------------- validación
 
     /** Acota y corrige el estado: nunca rechaza, para que un fallo menor del cliente no deje la TV sin actualizar. */
-    static DisplayState sanitize(DisplayState s, Set<Long> mapIds) {
+    static DisplayState sanitize(DisplayState s, Set<Long> mapIds, Map<String, List<String>> zoneVariants) {
         if (s == null) {
-            return new DisplayState("server", "STATION", Map.of(), new Overlay("NONE", null, null), false, true);
+            return new DisplayState("server", "STATION", Map.of(), new Overlay("NONE", null, null), false, true,
+                    ZoneService.NORMAL, SessionClock.STOPPED);
         }
         Map<String, SceneState> scenes = new LinkedHashMap<>();
         if (s.scenes() != null) {
@@ -211,25 +253,41 @@ public class DisplayService {
                 if (scenes.size() >= MAX_SCENES) {
                     break;
                 }
-                if (validScene(e.getKey(), mapIds) && !"NONE".equals(e.getKey())) {
+                if (validScene(e.getKey(), mapIds, zoneVariants) && !"NONE".equals(e.getKey())) {
                     scenes.put(e.getKey(), sanitizeScene(e.getValue()));
                 }
             }
         }
-        String scene = validScene(s.scene(), mapIds) ? s.scene() : "STATION";
+        String scene = validScene(s.scene(), mapIds, zoneVariants) ? s.scene() : "STATION";
+        // la variante solo vale si el escenario en pantalla la tiene; si no, la luz normal
+        List<String> variants = scene.startsWith("ZONE:") ? zoneVariants.get(scene.substring(5)) : null;
+        String variant = variants != null && variants.contains(s.variant()) ? s.variant() : ZoneService.NORMAL;
         Overlay o = s.overlay();
         Overlay overlay = (o == null || o.type() == null || !OVERLAYS.contains(o.type()))
                 ? new Overlay("NONE", null, null)
                 : new Overlay(o.type(), truncate(o.title(), 120), truncate(o.text(), 1000));
-        return new DisplayState(truncate(s.rev(), 60), scene, scenes, overlay, s.glitch(), s.showCountdown());
+        return new DisplayState(truncate(s.rev(), 60), scene, scenes, overlay, s.glitch(), s.showCountdown(), variant,
+                SessionClock.STOPPED);
     }
 
-    private static boolean validScene(String key, Set<Long> mapIds) {
+    private static DisplayState withClock(DisplayState s, SessionClock clock) {
+        return new DisplayState(s.rev(), s.scene(), s.scenes(), s.overlay(), s.glitch(), s.showCountdown(), s.variant(),
+                clock == null ? SessionClock.STOPPED : clock);
+    }
+
+    private static SessionClock cleanClock(SessionClock c) {
+        return c == null ? SessionClock.STOPPED : new SessionClock(Math.max(0, c.elapsedMs()), c.runningSince());
+    }
+
+    private static boolean validScene(String key, Set<Long> mapIds, Map<String, List<String>> zoneVariants) {
         if (key == null) {
             return false;
         }
         if (key.equals("NONE") || key.equals("STATION")) {
             return true;
+        }
+        if (key.startsWith("ZONE:")) {
+            return zoneVariants.containsKey(key.substring(5));
         }
         if (key.startsWith("MAP:")) {
             try {

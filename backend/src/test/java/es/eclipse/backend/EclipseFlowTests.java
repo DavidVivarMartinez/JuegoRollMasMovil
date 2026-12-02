@@ -391,6 +391,72 @@ class EclipseFlowTests {
     }
 
     @Test
+    void zonesShowTvImagesToTheTableAndTheMasterViewOnlyToTheMaster() throws Exception {
+        String tv = field(call("POST", "/api/session/join", null, "{\"code\":\"pantalla mesa\"}").body(), "token");
+
+        // catálogo: la TV ve los escenarios y sus luces, pero no los objetos que se pueden encontrar
+        String tvBoot = call("GET", "/api/display/bootstrap", tv, null).body();
+        assertTrue(tvBoot.contains("\"id\":\"bodega1\""), tvBoot);
+        assertTrue(tvBoot.contains("\"variants\":[\"normal\",\"apagon\",\"huida\"]"), tvBoot);
+        assertFalse(tvBoot.contains("OBJ-16"), "la TV no recibe los objetos de los escenarios");
+        String masterBoot = call("GET", "/api/display/bootstrap", master.token(), null).body();
+        assertTrue(masterBoot.contains("\"code\":\"OBJ-16\""), masterBoot);
+
+        // imágenes: la de TV con su luz para la mesa; la vista de máster, solo para el máster
+        HttpResponse<byte[]> normal = image("/api/display/zones/bodega1/image", tv);
+        assertEquals(200, normal.statusCode());
+        assertEquals("image/webp", normal.headers().firstValue("Content-Type").orElse(""));
+        assertTrue(normal.body().length > 1000);
+        assertEquals(200, image("/api/display/zones/bodega1/image?variant=apagon", tv).statusCode());
+        assertEquals(404, image("/api/display/zones/bodega1/image?variant=noche", tv).statusCode());
+        assertEquals(404, image("/api/display/zones/no_existe/image", tv).statusCode());
+        assertEquals(403, image("/api/master/zones/bodega1/image", tv).statusCode());
+        assertEquals(403, image("/api/display/zones/bodega1/image", ana.token()).statusCode());
+        assertEquals(200, image("/api/master/zones/bodega1/image", master.token()).statusCode());
+
+        // escena de escenario: la luz solo vale si ese escenario la tiene; un escenario desconocido vuelve al plano
+        // (se guarda también la escena del plano con una ficha de jugador, como la deja la partida por defecto)
+        String zone = "{\"rev\":\"z1\",\"scene\":\"ZONE:bodega1\",\"scenes\":{\"STATION\":{\"tokens\":[{\"id\":\"p-prueba\","
+                + "\"label\":\"Ana\",\"color\":\"#c77dff\",\"x\":0.1,\"y\":0.6,\"visible\":true}],"
+                + "\"fog\":{\"enabled\":false,\"cols\":12,\"rows\":12,\"revealed\":\"\"}}},\"overlay\":{\"type\":\"NONE\"},"
+                + "\"glitch\":false,\"showCountdown\":false,\"variant\":\"huida\"}";
+        Resp saved = call("PUT", "/api/master/display", master.token(), zone);
+        assertEquals(200, saved.status(), saved.body());
+        assertTrue(saved.body().contains("\"scene\":\"ZONE:bodega1\""), saved.body());
+        assertTrue(saved.body().contains("\"variant\":\"huida\""), saved.body());
+        assertTrue(call("PUT", "/api/master/display", master.token(), zone.replace("huida", "emergencia")).body()
+                .contains("\"variant\":\"normal\""));
+        assertTrue(call("PUT", "/api/master/display", master.token(), zone.replace("ZONE:bodega1", "ZONE:no_existe")).body()
+                .contains("\"scene\":\"STATION\""));
+
+        // reloj de la sesión: lo mueve el servidor y el cliente no lo puede pisar al guardar la mesa
+        assertEquals(403, call("POST", "/api/master/display/clock", tv, "{\"action\":\"START\"}").status());
+        Resp started = call("POST", "/api/master/display/clock", master.token(), "{\"action\":\"START\"}");
+        assertEquals(200, started.status(), started.body());
+        assertFalse(started.body().contains("\"runningSince\":null"), started.body());
+        Resp forged = call("PUT", "/api/master/display", master.token(),
+                zone.replace("\"variant\"", "\"clock\":{\"elapsedMs\":999999999,\"runningSince\":null},\"variant\""));
+        assertEquals(200, forged.status(), forged.body());
+        assertFalse(forged.body().contains("999999999"), forged.body());
+        assertFalse(forged.body().contains("\"runningSince\":null"), "sigue en marcha: " + forged.body());
+        Thread.sleep(30);
+        Resp paused = call("POST", "/api/master/display/clock", master.token(), "{\"action\":\"PAUSE\"}");
+        assertTrue(paused.body().contains("\"runningSince\":null"), paused.body());
+        assertFalse(paused.body().contains("\"elapsedMs\":0,"), paused.body());
+        assertEquals(409, call("POST", "/api/master/display/clock", master.token(), "{\"action\":\"NO\"}").status());
+        Resp reset = call("POST", "/api/master/display/clock", master.token(), "{\"action\":\"RESET\"}");
+        assertTrue(reset.body().contains("\"clock\":{\"elapsedMs\":0,\"runningSince\":null}"), reset.body());
+
+        // la mesa queda como estaba para el resto de pruebas
+        call("PUT", "/api/master/display", master.token(), zone.replace("ZONE:bodega1", "STATION"));
+    }
+
+    private HttpResponse<byte[]> image(String path, String token) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(base() + path)).header("Authorization", "Bearer " + token).GET().build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    @Test
     void masterCanOpenTheTableDisplayOnHisOwnComputer() throws Exception {
         Resp link = call("POST", "/api/master/display/link", master.token(), null);
         assertEquals(200, link.status(), link.body());
