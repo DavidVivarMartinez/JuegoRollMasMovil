@@ -741,7 +741,7 @@ function TvLauncher({
 }
 
 /** Objeto de un escenario con su menú «Asignar a…». Debajo, quién lo tiene ya (por nombre). */
-function ZoneItemRow({
+export function ZoneItemRow({
   item,
   players,
   items,

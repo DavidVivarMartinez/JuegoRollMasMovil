@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import AccessCodes from "../components/AccessCodes";
+import MasterGuide, { type SendInput } from "../components/MasterGuide";
 import TableControl from "../components/TableControl";
 import BottomNav, { type NavItem } from "../components/BottomNav";
 import { Badge, Chip, Field, FileManager, ItemManager, MissionManager } from "../components/ContentManagers";
@@ -47,7 +48,7 @@ import {
   type Zone,
 } from "../lib/types";
 
-type View = "crew" | "send" | "station" | "log" | "table";
+type View = "crew" | "send" | "station" | "log" | "table" | "guide";
 
 interface FeedItem {
   key: string;
@@ -74,6 +75,7 @@ const TYPE_LABEL: Record<MessageType, string> = { TEXT: "NORMAL", ALERT: "ALERTA
 const FEED_LIMIT = 300;
 
 const NAV_ITEMS: NavItem[] = [
+  { key: "guide", label: "GUÍA", icon: "missions" },
   { key: "crew", label: "TRIPULACIÓN", icon: "crew" },
   { key: "send", label: "TRANSMITIR", icon: "send" },
   { key: "station", label: "ESTACIÓN", icon: "map" },
@@ -345,6 +347,19 @@ export default function MasterPanel() {
     },
     [showError],
   );
+
+  /** Mensajes del banco de la guía: devuelve si salió bien para marcarlo como enviado. */
+  const sendFromGuide = async (input: SendInput): Promise<boolean> => {
+    try {
+      const sent = await api.master.send(input);
+      addItem(messageItem(sent));
+      showNotice(sent.recipientId ? `ENVIADO A ${nameOf(sent.recipientId).toUpperCase()}` : "ENVIADO A TODOS");
+      return true;
+    } catch (e) {
+      showError(e);
+      return false;
+    }
+  };
 
   const refreshMaps = useCallback(async () => {
     try {
@@ -712,6 +727,26 @@ export default function MasterPanel() {
       </main>
 
       <BottomNav items={navItems} active={view} onSelect={(key) => setView(key as View)} className="lg:hidden" />
+
+      {view === "guide" && (
+        <MasterGuide
+          players={players}
+          files={overview?.files ?? []}
+          missions={overview?.missions ?? []}
+          items={overview?.items ?? []}
+          zones={zones}
+          display={display}
+          clockOffset={clockOffset}
+          onDisplayChange={changeDisplay}
+          onClock={(action) => void clockAction(action)}
+          onAssignItem={(input) => void createItem(input)}
+          onSetState={(playerId, patch) => void setState(playerId, patch)}
+          onUpdateFile={(id, patch) => void updateFile(id, patch)}
+          onUpdateMission={(id, patch) => void updateMission(id, patch)}
+          onSend={sendFromGuide}
+          onClose={() => setView("crew")}
+        />
+      )}
 
       {view === "table" && (
         <TableControl
