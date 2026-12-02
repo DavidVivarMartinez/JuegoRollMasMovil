@@ -59,6 +59,9 @@ public class SeedDataRunner implements ApplicationRunner {
         GameSession existing = sessions.findAll().stream().findFirst().orElse(null);
         if (existing != null) {
             log.info("Seed omitido: ya existe la partida '{}'", existing.getName());
+            if (seed.reloadContent()) {
+                reload(existing.getId(), seed);
+            }
             contentSeeder.seedIfEmpty(existing.getId());
             ensureDisplay(existing.getId(), seed);
             return;
@@ -96,6 +99,21 @@ public class SeedDataRunner implements ApplicationRunner {
         if (seed.printCodes()) {
             log.warn("{}", codes);
         }
+    }
+
+    /** Recarga el contenido y pone a cada personaje el nombre y la infección de la configuración (por character-code). */
+    private void reload(UUID sessionId, AppProperties.Seed seed) {
+        for (Player p : players.findBySessionIdAndRoleOrderByCreatedAtAsc(sessionId, Role.PLAYER)) {
+            seed.players().stream()
+                    .filter(sp -> sp.characterCode() != null && sp.characterCode().equals(p.getCharacterCode()))
+                    .findFirst()
+                    .ifPresent(sp -> {
+                        p.renameCharacter(sp.character());
+                        states.findById(p.getId()).ifPresent(st -> st.update(sp.health(), sp.infection(), null));
+                    });
+        }
+        contentSeeder.reload(sessionId);
+        log.warn("Contenido de la partida recargado desde game-content.yml. Quita APP_SEED_RELOAD_CONTENT antes del próximo arranque.");
     }
 
     /** Crea el participante "pantalla de mesa" si la partida no tiene ninguno (también en partidas ya existentes). */

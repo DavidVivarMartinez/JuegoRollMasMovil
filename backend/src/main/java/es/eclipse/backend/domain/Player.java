@@ -91,6 +91,11 @@ public class Player {
     public Role getRole() { return role; }
     public String getName() { return name; }
     public String getCharacterName() { return characterName; }
+
+    /** Al recargar el contenido de la partida, el personaje puede cambiar de nombre (el jugador y su código, no). */
+    public void renameCharacter(String characterName) {
+        this.characterName = characterName;
+    }
     public String getCharacterCode() { return characterCode; }
     public String getAccessCodeHash() { return accessCodeHash; }
     public String getTokenHash() { return tokenHash; }

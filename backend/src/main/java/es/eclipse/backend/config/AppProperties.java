@@ -26,7 +26,13 @@ public record AppProperties(
             String masterCode,
             @DefaultValue("Pantalla de mesa") String displayName,
             String displayCode,
-            @DefaultValue List<SeedPlayer> players) {}
+            @DefaultValue List<SeedPlayer> players,
+            /**
+             * Vuelve a cargar game-content.yml en la partida que ya existe: borra misiones, objetos y archivos,
+             * los crea de nuevo y renombra los personajes según {@code players}. Se activa una vez (variable
+             * APP_SEED_RELOAD_CONTENT=true), se despliega y se vuelve a quitar.
+             */
+            @DefaultValue("false") boolean reloadContent) {}
 
     public record SeedPlayer(
             String name,

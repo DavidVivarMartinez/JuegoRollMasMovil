@@ -24,4 +24,7 @@ public interface MissionRepository extends JpaRepository<Mission, Long> {
             order by m.sortOrder asc, m.id asc
             """)
     List<Mission> findVisibleTo(@Param("sessionId") UUID sessionId, @Param("playerId") UUID playerId);
+
+    /** Para recargar el contenido de la partida (app.seed.reload-content). */
+    void deleteBySessionId(UUID sessionId);
 }

@@ -143,7 +143,7 @@ class EclipseFlowTests {
         assertTrue(me.contains("\"anomaly\":true"), "Ana (67%) debe ver anomalías: " + me);
 
         String overview = call("GET", "/api/master/overview", master.token(), null).body();
-        assertTrue(overview.contains("\"infection\":67"), overview);
+        assertTrue(overview.contains("\"infection\":0"), overview);
     }
 
     @Test
@@ -207,16 +207,16 @@ class EclipseFlowTests {
         String anaMe = call("GET", "/api/player/me", ana.token(), null).body();
         String davidMe = call("GET", "/api/player/me", david.token(), null).body();
 
-        assertTrue(anaMe.contains("\"code\":\"ACCIDENT\""), anaMe);
-        assertTrue(anaMe.contains("\"code\":\"FIND_NEXUS7\""), anaMe);
-        assertFalse(anaMe.contains("\"code\":\"EVAC_SHIP\""), "una misión oculta nunca viaja al jugador");
-        assertFalse(anaMe.contains("\"code\":\"CORP_ORDER\""), "el secreto del ingeniero no viaja a Ana");
-        assertTrue(davidMe.contains("\"code\":\"CORP_ORDER\""), davidMe);
+        assertTrue(anaMe.contains("\"code\":\"DESPERTAR\""), anaMe);
+        assertTrue(anaMe.contains("\"code\":\"BUSCAR_A_MAR\""), anaMe);
+        assertFalse(anaMe.contains("\"code\":\"EVALUAR_EREBUS\""), "una misión oculta nunca viaja al jugador");
+        assertFalse(anaMe.contains("\"code\":\"CLAUSULA_7ALFA\""), "el secreto del ingeniero no viaja a Ana");
+        assertTrue(davidMe.contains("\"code\":\"CLAUSULA_7ALFA\""), davidMe);
 
-        assertTrue(davidMe.contains("\"code\":\"CORP_DIRECTIVE\""), davidMe);
-        assertFalse(anaMe.contains("CORP_DIRECTIVE"), "el archivo privado de David no viaja a Ana");
-        assertFalse(anaMe.contains("PATIENT_01"), "un archivo oculto no viaja al jugador");
-        assertTrue(anaMe.contains("\"code\":\"STATION_NOTICE\""), anaMe);
+        assertTrue(davidMe.contains("\"code\":\"DOC-16\""), davidMe);
+        assertFalse(anaMe.contains("DOC-16"), "el archivo privado de David no viaja a Ana");
+        assertFalse(anaMe.contains("\"code\":\"DOC-12\""), "un archivo oculto no viaja al jugador");
+        assertTrue(anaMe.contains("\"code\":\"DOC-01\""), anaMe);
 
         assertTrue(anaMe.contains("\"code\":\"HANGAR\",\"name\":\"Hangar de atraque\""), anaMe);
         assertTrue(anaMe.contains("\"code\":\"EVAC\",\"name\":null"), "los sectores desconocidos llegan sin nombre");
@@ -225,14 +225,14 @@ class EclipseFlowTests {
     @Test
     void masterUnlocksPrivateFileAndOnlyItsOwnerCanOpenIt() throws Exception {
         String overview = call("GET", "/api/master/overview", master.token(), null).body();
-        long fileId = idOf(overview, "code", "PATIENT_01");
+        long fileId = idOf(overview, "code", "DOC-12");
 
         assertEquals(200, call("PATCH", "/api/master/files/" + fileId, master.token(), "{\"status\":\"UNLOCKED\"}").status());
-        assertTrue(call("GET", "/api/player/me", ana.token(), null).body().contains("PATIENT_01"));
+        assertTrue(call("GET", "/api/player/me", ana.token(), null).body().contains("\"code\":\"DOC-12\""));
 
         Resp open = call("POST", "/api/player/files/" + fileId + "/open", ana.token(), null);
         assertEquals(200, open.status(), open.body());
-        assertTrue(open.body().contains("HUMANO ESTABLE"), open.body());
+        assertTrue(open.body().contains("Me llamo Mar Saavedra"), open.body());
         assertEquals(404, call("POST", "/api/player/files/" + fileId + "/open", david.token(), null).status());
 
         assertEquals(200, call("PATCH", "/api/master/files/" + fileId, master.token(), "{\"status\":\"HIDDEN\"}").status());
@@ -241,7 +241,7 @@ class EclipseFlowTests {
     @Test
     void corruptedFileNeverSendsTheFullText() throws Exception {
         String overview = call("GET", "/api/master/overview", master.token(), null).body();
-        long fileId = idOf(overview, "code", "SERVICE_RECORD");
+        long fileId = idOf(overview, "code", "HOJA-SASHA");
         Resp carlos = call("POST", "/api/session/join", null, "{\"code\":\"SEG-0917\"}");
         String token = field(carlos.body(), "token");
         Resp open = call("POST", "/api/player/files/" + fileId + "/open", token, null);
@@ -284,7 +284,7 @@ class EclipseFlowTests {
     void masterChangesAccessCodesAndDefaultsAreFlagged() throws Exception {
         String overview = call("GET", "/api/master/overview", master.token(), null).body();
         assertTrue(overview.contains("\"accessCodes\""), overview);
-        assertTrue(overview.contains("\"name\":\"Laura\",\"role\":\"PLAYER\",\"characterName\":\"Médica\",\"defaultCode\":true"), overview);
+        assertTrue(overview.contains("\"name\":\"Laura\",\"role\":\"PLAYER\",\"characterName\":\"Noa Okafor\",\"defaultCode\":true"), overview);
         String lauraId = Pattern.compile("\"playerId\":\"([^\"]+)\",\"name\":\"Laura\"").matcher(overview).results()
                 .findFirst().orElseThrow().group(1);
 
@@ -295,7 +295,7 @@ class EclipseFlowTests {
         assertEquals(401, call("POST", "/api/session/join", null, "{\"code\":\"MED-2048\"}").status(), "el código viejo ya no vale");
         assertEquals(200, call("POST", "/api/session/join", null, "{\"code\":\"MEDTEST99\"}").status());
         assertTrue(call("GET", "/api/master/overview", master.token(), null).body()
-                .contains("\"name\":\"Laura\",\"role\":\"PLAYER\",\"characterName\":\"Médica\",\"defaultCode\":false"));
+                .contains("\"name\":\"Laura\",\"role\":\"PLAYER\",\"characterName\":\"Noa Okafor\",\"defaultCode\":false"));
 
         // repetido o demasiado corto: rechazado
         assertEquals(409, call("POST", "/api/master/players/" + lauraId + "/code", master.token(), "{\"code\":\"ING-7731\"}").status());

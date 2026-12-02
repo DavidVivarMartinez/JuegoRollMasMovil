@@ -67,24 +67,26 @@ app:
     # Pantalla de mesa (la TV conectada al ordenador): entra con este código y muestra lo que decide el máster
     display-name: "Pantalla de mesa"
     display-code: "PANTALLA-MESA"
+    # true una sola vez para cargar el contenido nuevo en una partida que ya existe (ver README)
+    reload-content: ${APP_SEED_RELOAD_CONTENT:false}
     players:
       - name: David
-        character: Ingeniero
+        character: Álex Arrieta
         character-code: ENGINEER
         code: "ING-7731"
         infection: 0
       - name: Laura
-        character: Médica
+        character: Noa Okafor
         character-code: MEDIC
         code: "MED-2048"
-        infection: 12
+        infection: 0
       - name: Carlos
-        character: Seguridad
+        character: Sasha Calderón
         character-code: SECURITY
         code: "SEG-0917"
         infection: 0
       - name: Ana
-        character: Científica
+        character: Dani Saavedra
         character-code: SCIENTIST
         code: "CIE-6618"
-        infection: 67
+        infection: 0

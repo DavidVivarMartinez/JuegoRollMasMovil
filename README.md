@@ -46,6 +46,28 @@ Todo se controla desde el móvil del máster, pestaña **MESA**:
 
 La tele solo puede leer (rol `DISPLAY`): no ve mensajes privados, misiones ni secretos, y el plano lo ve como los jugadores.
 
+### Escenarios (salas del TX-41, Erebus y el planetoide)
+
+En **MESA → ESCENARIOS** están las 25 salas de la partida, agrupadas por cubierta. Al elegir una:
+
+- La TV muestra la imagen de cámara de esa sala; el móvil del máster, la **vista de máster** (nombres, pistas y objetos
+  marcados), que nunca llega a la TV. El botón «VER COMO LA TV» enseña lo que ve la mesa.
+- Las salas con varias luces (apagón, huida, emergencia, después) tienen sus botones debajo.
+- **OBJETOS EN …**: lo que se puede encontrar en esa sala. «ASIGNAR A…» lo mete directamente en el inventario del jugador
+  elegido, y la lista indica quién lo tiene ya.
+- **HORA DE LA CÁMARA**: el reloj de la sesión. La TV lo muestra debajo del REC de los escenarios; se para y se pone a cero
+  desde ahí (lo cuenta el servidor, así que no se desajusta).
+
+Las imágenes están en `backend/src/main/resources/escenarios/` (`<sala>_tv.webp`, `<sala>_<luz>_tv.webp`, `<sala>_master.webp`)
+y el catálogo en `game.zones` de `game-content.yml`. Los escenarios empiezan sin niebla; se puede activar como en los mapas.
+
+### Cargar el contenido nuevo en una partida que ya existe
+
+El contenido solo se carga en una partida vacía. Para cambiarlo en una base de datos que ya tiene partida, arranca una vez
+con `APP_SEED_RELOAD_CONTENT=true` (en Render: Environment). Borra misiones, objetos y archivos, los vuelve a crear desde
+`game-content.yml`, pone a cada personaje el nombre de `app.seed.players` y su infección a cero. Los códigos de acceso y los
+mensajes se conservan. Después quita la variable para que no se repita en cada arranque.
+
 ### Mapas generados con IA
 
 `tools/mapas-ia/generar.mjs` genera los mapas de cada zona con Stable Diffusion en local (ComfyUI y el modelo
@@ -66,8 +88,9 @@ Todo el contenido inicial está en `backend/src/main/resources/game-content.yml`
   casillas se sincroniza con el YAML en cada arranque; el estado y la nota se conservan.
 - **Cuenta atrás**: común a toda la partida, sincronizada con el reloj del servidor; al llegar a cero el móvil avisa.
 
-Personajes del YAML, por `character-code`: `ENGINEER` (David), `MEDIC` (Laura), `SECURITY` (Carlos), `SCIENTIST` (Ana).
-Los secretos de cada uno y los archivos que el máster debe ir desbloqueando en los actos III y IV están ahí dentro.
+Personajes del YAML, por `character-code`: `ENGINEER` (Álex Arrieta), `MEDIC` (Noa Okafor), `SECURITY` (Sasha Calderón),
+`SCIENTIST` (Dani Saavedra). Los documentos llevan los códigos del material de juego (DOC-01 a DOC-21): el guion dice cuándo
+desbloquear cada uno. Los objetos que se encuentran explorando (OBJ-16 a OBJ-27) están en los escenarios.
 
 ## Arrancar en local
 
