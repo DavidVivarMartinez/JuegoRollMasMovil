@@ -4,7 +4,6 @@ import SceneView from "../components/SceneView";
 import { api, ApiError } from "../lib/api";
 import { clearSession, loadSession } from "../lib/auth";
 import { mapIdOf, sceneAspect } from "../lib/display";
-import { useKeepAlive } from "../lib/keepAlive";
 import { isVideoType, useMapImage } from "../lib/mapImages";
 import { clockElapsedMs, formatClock, useNow, useZoneImage, zoneIdOf } from "../lib/zones";
 import { useRealtime } from "../lib/realtime";
@@ -30,7 +29,6 @@ export default function TvScreen() {
   const idleTimer = useRef<number | undefined>(undefined);
 
   useWakeLock();
-  useKeepAlive();
 
   const resync = useCallback(async () => {
     try {

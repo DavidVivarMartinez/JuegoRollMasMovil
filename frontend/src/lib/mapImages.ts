@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
-import { fetchBlob } from "./api";
+import { fetchParts } from "./api";
 
 /**
- * Imágenes de mapas de la pantalla de mesa. Se descargan con el token (un <img> no puede enviarlo)
- * y se guardan como URL de objeto: cada mapa se descarga una sola vez por pestaña.
+ * Imágenes de mapas de la pantalla de mesa. Se descargan con el token (un <img> no puede enviarlo), por trozos
+ * si pesan mucho, y se guardan como URL de objeto: cada mapa se descarga una sola vez por pestaña.
  */
 const cache = new Map<number, Promise<string>>();
 
 export function mapImageUrl(id: number): Promise<string> {
   let url = cache.get(id);
   if (!url) {
-    url = fetchBlob(`/api/display/maps/${id}/image`).then((blob) => URL.createObjectURL(blob));
+    url = fetchParts(`/api/display/maps/${id}/image`).then((blob) => URL.createObjectURL(blob));
     url.catch(() => cache.delete(id));
     cache.set(id, url);
   }

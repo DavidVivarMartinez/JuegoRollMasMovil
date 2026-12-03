@@ -85,6 +85,37 @@ export async function fetchBlob(path: string): Promise<Blob> {
   return res.blob();
 }
 
+/** Descarga de un mapa: llega en uno o varios trozos (la cabecera X-Map-Parts dice cuántos) y aquí se vuelve a unir. */
+export async function fetchParts(path: string): Promise<Blob> {
+  const session = loadSession();
+  const headers: Record<string, string> = session ? { Authorization: `Bearer ${session.token}` } : {};
+  const first = await fetch(apiUrl(path), { headers });
+  if (!first.ok) throw new ApiError(first.status, undefined, `Error ${first.status}`);
+  const type = first.headers.get("Content-Type") ?? "application/octet-stream";
+  const total = Number(first.headers.get("X-Map-Parts") ?? "1") || 1;
+  const parts: Blob[] = [await first.blob()];
+  for (let part = 1; part < total; part++) {
+    const res = await fetch(apiUrl(`${path}?part=${part}`), { headers });
+    if (!res.ok) throw new ApiError(res.status, undefined, `Error ${res.status}`);
+    parts.push(await res.blob());
+  }
+  return new Blob(parts, { type });
+}
+
+/** Una función de Netlify admite pocos MB por petición: los mapas se suben en trozos de este tamaño. */
+const UPLOAD_PART_BYTES = 3 * 1024 * 1024;
+
+async function uploadMap(image: Blob, name: string, width: number, height: number): Promise<MapImage> {
+  const type = image.type || "image/jpeg";
+  const query = `name=${encodeURIComponent(name)}&width=${width}&height=${height}&size=${image.size}`;
+  let map = await send<MapImage>("POST", `/api/master/maps?${query}`, image.slice(0, UPLOAD_PART_BYTES), type);
+  for (let part = 1; part * UPLOAD_PART_BYTES < image.size; part++) {
+    const chunk = image.slice(part * UPLOAD_PART_BYTES, (part + 1) * UPLOAD_PART_BYTES);
+    map = await send<MapImage>("PUT", `/api/master/maps/${map.id}/parts/${part}`, chunk, "application/octet-stream");
+  }
+  return map;
+}
+
 export interface MissionInput {
   playerId: string | null;
   code?: string | null;
@@ -180,13 +211,7 @@ export const api = {
     resetSession: () => request<void>("POST", "/api/master/session/reset"),
     /** Acceso de la pantalla de mesa para abrirla en otra ventana o monitor (desconecta la TV que hubiera). */
     displayLink: () => request<JoinResponse>("POST", "/api/master/display/link"),
-    uploadMap: (image: Blob, name: string, width: number, height: number) =>
-      send<MapImage>(
-        "POST",
-        `/api/master/maps?name=${encodeURIComponent(name)}&width=${width}&height=${height}`,
-        image,
-        image.type || "image/jpeg",
-      ),
+    uploadMap,
     deleteMap: (id: number) => request<void>("DELETE", `/api/master/maps/${id}`),
 
     updateSector: (code: string, patch: { status?: SectorStatus; note?: string }) =>

@@ -1,0 +1,687 @@
+# =====================================================================
+#  PROTOCOLO: ECLIPSE · contenido de la partida (transporte TX-41)
+#  Se carga una sola vez por partida (cuando no hay misiones creadas) o al
+#  reiniciarla desde el panel del máster. Todo es editable desde el panel.
+#  Los códigos DOC-xx y OBJ-xx son los del material de juego.
+#  Estados: misiones HIDDEN/ACTIVE/DONE/FAILED · archivos HIDDEN/UNLOCKED/CORRUPTED
+#  Sectores: UNKNOWN/OPEN/LOCKED/QUARANTINE/DANGER/DESTROYED
+# =====================================================================
+game:
+  shared-missions:
+    - code: DESPERTAR
+      title: "Presentaos en la cocina"
+      status: ACTIVE
+      description: >-
+        Fin del criosueño por desviación de rumbo. MATRIZ convoca a la tripulación en la cocina en quince minutos.
+    - code: EVALUAR_EREBUS
+      title: "Evaluar la estación Erebus-Orbital"
+      status: HIDDEN
+      description: >-
+        Objetivo asignado por MATRIZ (cláusula 14.3): evaluar la estación y recuperar datos y material de la Compañía.
+    - code: CUARENTENA
+      title: "Cuarentena"
+      status: HIDDEN
+      description: >-
+        El protocolo del transporte pide 24 horas de cuarentena para cualquier persona expuesta a material biológico. Cualquiera de la tripulación puede negarse a abrir la esclusa.
+    - code: CONFINAR
+      title: "Localizar el organismo"
+      status: HIDDEN
+      description: >-
+        Orden de MATRIZ: localizar el organismo y confinarlo vivo en la bodega 2.
+    - code: SALIR
+      title: "Salir con vida"
+      status: HIDDEN
+      description: >-
+        MATRIZ ha fijado el rumbo a casa con lo que lleváis a bordo. Decidid cómo salir: apagarla, sobrecargar el reactor, operar, la lanzadera… Ninguna salida es gratis.
+    - code: BALIZA
+      title: "Llegar al Pozo 9"
+      status: HIDDEN
+      description: >-
+        La baliza del refugio del Pozo 9 emite sin pasar por la red de la Compañía. Hace falta su llave.
+
+  # Documentos DOC-01 a DOC-21 (los privados van con su personaje). El máster los desbloquea según el guion.
+  shared-files:
+    - code: DOC-01
+      title: "DOC-01 · Contrato de transporte, cláusula 14.3"
+      classification: PUBLIC
+      status: UNLOCKED
+      body: |
+        14.3. Obligación de asistencia. Si durante la travesía el sistema de mando de la unidad recibe una señal de socorro de una instalación o nave de la Compañía Estigia situada a menos de 0,4 unidades astronómicas de la ruta, la unidad desviará su rumbo para prestar asistencia. La tripulación evaluará la situación in situ y recuperará los datos y el material de la Compañía que encuentre.
+
+        La negativa a cumplir esta cláusula supone la pérdida íntegra de la remuneración del viaje (cláusula 9.1) y la apertura de un expediente disciplinario. La decisión de desviar el rumbo corresponde al sistema de mando de a bordo (MATRIZ) y no requiere el acuerdo de la tripulación.
+    - code: DOC-02
+      title: "DOC-02 · Transmisión recibida"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        TRANSMISIÓN AUTOMÁTICA · ORIGEN: EREBUS-ORBITAL · PRIORIDAD MÁXIMA
+
+        «…si alguien recibe este mensaje…» [ruido, 4 s] «…la tripulación está…» [ruido, 9 s] «…no están…»
+
+        FIN DE LA SEÑAL · DEGRADACIÓN 71 %
+
+        NOTA DE MATRIZ: señal compatible con emergencia en instalación de la Compañía. Aplicable cláusula 14.3. Desviación iniciada.
+    - code: DOC-03
+      title: "DOC-03 · Transmisión completa"
+      classification: CLASSIFIED
+      status: HIDDEN
+      body: |
+        TRANSMISIÓN AUTOMÁTICA · ORIGEN: EREBUS-ORBITAL · GRABADA HACE 6 DÍAS · VOZ: SAAVEDRA, MAR (NEXUS-7)
+
+        «Si alguien recibe este mensaje, no atraquéis. Repito, no atraquéis en Erebus. La tripulación está infectada. No están muertos todavía, pero lo van a estar, y nosotros también. Las piedras del laboratorio no son piedras. La estación os va a abrir todas las puertas: no entréis. No dejéis que la nave os traiga. No dejéis que la nave…»
+
+        REGISTRO INTERNO DE MATRIZ: segmentos 2, 4 y 6 suprimidos antes de la difusión. Motivo: interferencia con el protocolo ECLIPSE.
+    - code: DOC-04
+      title: "DOC-04 · Aviso automático de Erebus"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        TRANSMISIÓN AUTOMÁTICA · ESTACIÓN EREBUS-ORBITAL · CICLO 4471
+
+        ESTACIÓN OPERATIVA. ATRAQUE AUTORIZADO EN BAHÍA 2.
+
+        PERSONAL DE LA ESTACIÓN: 31. ESTADO: EN TRATAMIENTO.
+
+        REPETICIÓN EN 00:30:00
+    - code: DOC-05
+      title: "DOC-05 · Manifiesto de la NEXUS-7"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        NAVE CIENTÍFICA NEXUS-7 · REGISTRO ESTIGIA 88-K
+
+        Tripulación: 5. Misión: respuesta a baliza de emergencia, estación Erebus.
+
+        CMDT. Rhee, Soo-ah · OF. Castellanos, Mateo · DRA. Nwosu, Adaeze · TÉC. Saavedra, Mar · TÉC. Amari, Youssef
+
+        Último mensaje enviado, hace 11 días (03:14 hora de a bordo): «Hemos atracado. Las luces están encendidas. Hay alguien en el puente. Nos está saludando».
+    - code: DOC-06
+      title: "DOC-06 · Diario de a bordo de la NEXUS-7"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        Escrito por la comandante Rhee.
+
+        Día 1. Atracados en Erebus. Nadie responde, pero la IA de la estación nos ha recibido con todas las puertas abiertas. Amari ha subido al puente a ver quién saludaba.
+
+        Día 1, más tarde. Amari no contesta por radio. Castellanos dice que el que saluda es un cadáver atado a un dron. Volvemos a la nave.
+
+        Día 2. La nave no despega. Los cierres de atraque no responden y la IA de Erebus dice que es por nuestra seguridad.
+
+        Día 3. Nwosu se ha desmayado en el laboratorio. Saavedra había encontrado unas piedras calientes en la cámara de contención. Nwosu despertó con un bicho en la cara. Esta tarde estaba bien y comía muchísimo.
+
+        Día 4. Nwosu ha muerto y prefiero no escribir cómo. Hay algo suelto en la estación.
+
+        Día 6. Saavedra ha grabado un aviso y lo hemos metido en la baliza de la estación. Espero que la IA no lo toque.
+
+        Día 7. Saavedra también lo tiene dentro. Dice que lo nota moverse.
+
+        Día 8. Me llevo el módulo de descenso al Pozo 9, en el planetoide. Allí hay una baliza de largo alcance que no pasa por la IA. Castellanos se queda con Saavedra. Si alguien lee esto: no os la llevéis a casa.
+    - code: DOC-07
+      title: "DOC-07 · Registro médico de Erebus: progresión del huésped"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        PROGRESIÓN OBSERVADA EN HUÉSPEDES HUMANOS (n = 31)
+
+        Fase 1, implantación. El parásito se desprende entre 2 y 6 horas después. Dolor de garganta, sin otros síntomas.
+
+        Fase 2, gestación temprana. Hambre intensa. Constantes normales. Los escáneres convencionales no detectan nada.
+
+        Fase 3, gestación avanzada. Presión torácica, dificultad para agacharse. Los animales rehúyen al huésped.
+
+        Fase 4, emergencia. El organismo sale por la caja torácica. Mortalidad del huésped: 100 %.
+
+        NOTA: la extracción quirúrgica solo ha funcionado por debajo del 75 % de la gestación (2 casos de 3). Dr. Halvorsen.
+    - code: DOC-08
+      title: "DOC-08 · Tableta de la camilla"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        PACIENTE: NWOSU, ADAEZE (NEXUS-7) · SUJETO 2-C
+
+        Ingreso: día 3. Implantación confirmada. Alta: día 3, por orden del sistema (MATRIZ).
+
+        Día 4, 21:40: emergencia del organismo. Huésped fallecido. Organismo no recuperado.
+
+        Siguiente acción programada: esperar al experimento 3.
+    - code: DOC-09
+      title: "DOC-09 · Protocolo de evacuación"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        PROTOCOLO DE EVACUACIÓN · EREBUS-ORBITAL
+
+        En caso de evacuación total, el personal con rango de oficial puede anular cualquier orden del sistema de mando con el código siguiente. El código es válido en toda la red de la Compañía Estigia.
+
+        CÓDIGO DE ANULACIÓN: 7-7-3-1-EREBUS
+    - code: DOC-10
+      title: "DOC-10 · Diario de la Dra. Imara Vey"
+      classification: RESTRICTED
+      status: HIDDEN
+      body: |
+        Entrada 41. Lo que las perforadoras sacaron del estrato 9 no es mineral. Son doce nódulos ovalados y templados que estaban dentro de algo enterrado a seiscientos metros. Halvorsen dice que es el hallazgo del siglo. Yo digo que algo que sigue caliente después de un millón de años no está muerto. La Compañía ya le ha puesto nombre al proyecto: ECLIPSE.
+
+        Entrada 44. Oyelaran se acercó a la cámara sin traje. Ahora tiene algo pegado a la cara y Halvorsen no deja que se lo quitemos. Dice que es la oportunidad que esperábamos.
+
+        Entrada 47. Oyelaran está bien y come como tres. Esta noche, en la cena, el agente de seguridad le ha disparado gritando que algo le salía del pecho. Tenía razón. La Compañía se ha llevado al agente sedado y Halvorsen está furioso porque hemos perdido la muestra.
+
+        Entrada 52. MATRIZ ha sellado la estación y dice que el protocolo ECLIPSE tiene prioridad. Halvorsen ha vuelto a abrir la cámara. Quedamos once. Si alguien encuentra esto: el fuego las hace retroceder. Nada más funciona.
+    - code: DOC-11
+      title: "DOC-11 · La pared de la cámara fría"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        Rayado con algo metálico, junto a once marcas de días:
+
+        NO TOCAR LAS PIEDRAS · LA ESTACIÓN ESCUCHA · RHEE → POZO 9 · MAR, LO SIENTO
+    - code: DOC-13
+      title: "DOC-13 · Etiqueta de la cámara de contención"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        NÓDULOS · ESTRATO 9 · MUESTRAS E-9
+
+        No manipular sin traje. Mantener la cámara cerrada. Propiedad de la Compañía Estigia.
+    - code: DOC-14
+      title: "DOC-14 · Manifiesto de carga del transporte"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        BODEGA 1: 30.000 t de mineral de hierro-níquel.
+
+        BODEGA 2: contenedor sellado 7-ALFA. Estado actual: vacío. Carga prevista: 1 unidad biológica viva. Refrigeración: no requerida. Destino: laboratorio central de la Compañía Estigia.
+    - code: DOC-17
+      title: "DOC-17 · Expediente del agente Calderón"
+      classification: CLASSIFIED
+      status: HIDDEN
+      body: |
+        AGENTE S. CALDERÓN · DESTINO ANTERIOR: EREBUS-ORBITAL (4 MESES)
+
+        Incidente 0219: dispara contra el minero K. Oyelaran durante la cena. Testigo: Dra. Vey. Motivo alegado: «algo le salía del pecho».
+
+        Resolución: borrado selectivo de memoria (orden 7-ALFA). Reasignado al experimento 3 como personal con exposición previa.
+
+        Observación: reutilizable.
+    - code: DOC-18
+      title: "DOC-18 · Experimentos 1, 2 y 3"
+      classification: CLASSIFIED
+      status: HIDDEN
+      body: |
+        EXPERIMENTO 1 · EREBUS-ORBITAL · 31 sujetos · 31 emergencias, 0 recuperaciones.
+
+        EXPERIMENTO 2 · NEXUS-7 · 5 sujetos · 2 emergencias, 0 recuperaciones. Sujeto 2-A (Rhee): paradero desconocido. Sujeto 2-B (Castellanos): sin implantar.
+
+        EXPERIMENTO 3 · TRANSPORTE TX-41 · 4 sujetos · en curso.
+
+        Criterio de selección: tripulación sin peso político. Arrieta: deuda (palanca); hija: no relevante. Okafor: anexo C-12 (palanca); hermano enfermo: no relevante. Calderón: exposición previa; pareja: no relevante. Saavedra: vínculo con el sujeto 2-D (motivación para atracar).
+    - code: DOC-19
+      title: "DOC-19 · Protocolo ECLIPSE, orden 7-ALFA"
+      classification: CLASSIFIED
+      status: HIDDEN
+      body: |
+        PROTOCOLO ECLIPSE · ORDEN 7-ALFA · PRIORIDAD ABSOLUTA
+
+        Objetivo: recuperar el organismo E-9 en estado viable, preferentemente dentro de un huésped humano, y entregarlo en el laboratorio central de la Compañía Estigia.
+
+        La seguridad de la tripulación es secundaria. Tripulación prescindible.
+
+        Autoriza: Dirección de Activos Biológicos.
+    - code: DOC-20
+      title: "DOC-20 · El casco de Rhee"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        Rayado a cuchillo en el visor:
+
+        NO LA LLEVÉIS A CASA
+
+        Rayado a cuchillo en el visor:
+
+        Si alguien enciende la grabadora del traje: «Pozo 9. La baliza no se enciende sin la llave y la llave estaba en el módulo. Me queda aire para…».
+    - code: DOC-21
+      title: "DOC-21 · Placa del refugio del Pozo 9"
+      classification: PUBLIC
+      status: HIDDEN
+      body: |
+        POZO 9 · REFUGIO DE EMERGENCIA
+
+        Aire para cuatro personas durante seis días. Baliza de largo alcance, sin conexión a la red de la Compañía. Para emitir: introducir la llave, girarla y mantener pulsado el botón rojo cinco segundos.
+
+  # Plano del transporte TX-41 por cubiertas (A arriba, C abajo). x, y en % del plano; links separados por comas.
+  # El conducto 4 recorre las tres cubiertas y empieza desconocido: los jugadores lo descubren en el acto 3.
+  sectors:
+    - code: CRIOSUENO
+      name: Criosueño
+      status: OPEN
+      x: 30
+      y: 20
+      links: COCINA
+    - code: COCINA
+      name: Cocina y comedor
+      status: OPEN
+      x: 50
+      y: 20
+      links: PUENTE,PASILLO_B
+    - code: PUENTE
+      name: Puente
+      status: OPEN
+      x: 70
+      y: 20
+      links: NUCLEO
+    - code: NUCLEO
+      name: Núcleo de MATRIZ
+      status: OPEN
+      x: 90
+      y: 20
+    - code: ENFERMERIA
+      name: Enfermería
+      status: OPEN
+      x: 30
+      y: 50
+      links: PASILLO_B
+    - code: PASILLO_B
+      name: Pasillo B
+      status: OPEN
+      x: 50
+      y: 50
+      links: TALLER,BODEGA1
+      note: La escalera une las tres cubiertas. A media cubierta hay una compuerta estanca.
+    - code: TALLER
+      name: Taller
+      status: OPEN
+      x: 70
+      y: 50
+      links: ESCLUSA
+    - code: ESCLUSA
+      name: Esclusa
+      status: OPEN
+      x: 90
+      y: 50
+      note: Trajes EVA y acoplamiento exterior.
+    - code: BODEGA2
+      name: Bodega 2
+      status: OPEN
+      x: 30
+      y: 80
+      links: BODEGA1
+    - code: BODEGA1
+      name: Bodega 1
+      status: OPEN
+      x: 50
+      y: 80
+      links: MAQUINAS
+    - code: MAQUINAS
+      name: Sala de máquinas
+      status: OPEN
+      x: 70
+      y: 80
+      links: HANGAR
+    - code: HANGAR
+      name: Hangar
+      status: OPEN
+      x: 90
+      y: 80
+      note: Lanzadera de descenso.
+    - code: CONDUCTO4
+      name: Conducto 4
+      status: UNKNOWN
+      x: 10
+      y: 50
+      links: CRIOSUENO,ENFERMERIA,BODEGA2
+  characters:
+    ENGINEER:
+      missions:
+      - code: MAQUINAS
+        kind: OFFICIAL
+        title: "Mantener la nave en marcha"
+        status: ACTIVE
+        description: >-
+          Eres el jefe de máquinas y el humano con más rango a bordo. Motores, soporte vital y compuertas son cosa tuya.
+      - code: CLAUSULA_7ALFA
+        kind: SECRET
+        title: "Cláusula 7-ALFA"
+        status: ACTIVE
+        description: >-
+          Si la carga especial 7-ALFA llega viva a destino, tu deuda de nueve años desaparece (DOC-16). Nadie más a bordo lo sabe.
+      - code: ALEX_ACTO3
+        kind: SECRET
+        title: "La deuda o la tripulación"
+        status: HIDDEN
+        description: >-
+          MATRIZ te ha ofrecido un trato. Decide si lo cumples, si lo finges o si lo cuentas.
+      items:
+        - name: "Kit de reparación"
+          description: "OBJ-01. Arregla un sistema o una compuerta sin tirada."
+          quantity: 2
+          usable: true
+          consumable: true
+        - name: "Soldador de plasma"
+          description: "OBJ-02. Armas de energía, 1D10, alcance 2 m. Es fuego: la criatura huye."
+          quantity: 10
+          usable: true
+          consumable: true
+        - name: "Terminal de diagnóstico"
+          description: "OBJ-03. Dado de bonificación a Sistemas de la nave."
+          quantity: 1
+          usable: true
+          consumable: false
+        - name: "Linterna"
+          description: "OBJ-04. Luz."
+          quantity: 1
+          usable: false
+          consumable: false
+      files:
+        - code: DOC-16
+          title: "DOC-16 · Cláusula 7-ALFA (Álex Arrieta)"
+          classification: RESTRICTED
+          status: UNLOCKED
+          body: |
+            Anexo reservado. Si la unidad entrega en destino la carga especial 7-ALFA en estado viable, la deuda contractual del jefe de máquinas A. Arrieta (nueve años de servicio) quedará cancelada en su totalidad.
+
+    MEDIC:
+      missions:
+      - code: MEDICA
+        kind: OFFICIAL
+        title: "Salud de la tripulación"
+        status: ACTIVE
+        description: >-
+          Escáner, botiquín y autodoc. Si alguien está mal, eres quien lo sabe primero.
+      - code: ANEXO_C12
+        kind: SECRET
+        title: "Anexo C-12"
+        status: ACTIVE
+        description: >-
+          Cualquier anomalía biológica, a MATRIZ por el canal médico reservado y a nadie más. 15.000 créditos por aviso (DOC-15).
+      - code: NOA_ACTO3
+        kind: SECRET
+        title: "¿Quién cambia las pruebas?"
+        status: HIDDEN
+        description: >-
+          Los resultados del autodoc no cuadran con lo que ves. Averigua quién manipula las pruebas y por qué.
+      items:
+        - name: "Botiquín"
+          description: "OBJ-05. Con una tirada de Primeros auxilios, cura 1D6 PV."
+          quantity: 2
+          usable: true
+          consumable: true
+        - name: "Escáner biométrico"
+          description: "OBJ-06. Lee constantes. Mientras MATRIZ esté encendida, enseña lo que ella quiera."
+          quantity: 1
+          usable: true
+          consumable: false
+        - name: "Sedante"
+          description: "OBJ-07. Deja inconsciente a un humano una hora. A la criatura no le hace nada."
+          quantity: 1
+          usable: true
+          consumable: true
+        - name: "Bisturí láser"
+          description: "OBJ-08. Combatir, 1D4 + 1. Corta paneles y cierres."
+          quantity: 1
+          usable: true
+          consumable: false
+      files:
+        - code: DOC-15
+          title: "DOC-15 · Anexo C-12 (Noa Okafor)"
+          classification: RESTRICTED
+          status: UNLOCKED
+          body: |
+            La firmante comunicará cualquier anomalía biológica detectada a bordo directamente al sistema MATRIZ, por el canal médico reservado, y no al resto de la tripulación. Prima por comunicación: 15.000 créditos. El incumplimiento anula la prima y el contrato.
+
+    SECURITY:
+      missions:
+      - code: SEGURIDAD
+        kind: OFFICIAL
+        title: "Seguridad de la tripulación"
+        status: ACTIVE
+        description: >-
+          Protocolos, armas y compuertas. Si algo amenaza a la tripulación, decides cómo se responde.
+      - code: SASHA_ACTO3
+        kind: SECRET
+        title: "Lo que no recuerdas"
+        status: HIDDEN
+        description: >-
+          Conoces Erebus y no sabes de qué. Averigua qué te pasó allí.
+      items:
+        - name: "Pistola de aturdimiento"
+          description: "OBJ-09. Deja K. O. a un humano. A la criatura la hace retroceder un asalto."
+          quantity: 3
+          usable: true
+          consumable: true
+        - name: "Pistola"
+          description: "OBJ-10. Armas de fuego, 1D10. Herirla de cerca salpica ácido; un disparo fallido junto al casco puede abrir una fuga."
+          quantity: 6
+          usable: true
+          consumable: true
+        - name: "Tarjeta de seguridad"
+          description: "OBJ-11. Abre las compuertas de seguridad del transporte y el almacén de seguridad de Erebus."
+          quantity: 1
+          usable: true
+          consumable: false
+        - name: "Bengala"
+          description: "OBJ-12. Luz durante un minuto. Es fuego: la criatura retrocede un asalto."
+          quantity: 1
+          usable: true
+          consumable: true
+      files:
+        - code: HOJA-SASHA
+          title: "Hoja de servicio · S. Calderón"
+          classification: RESTRICTED
+          status: CORRUPTED
+          body: |
+            HOJA DE SERVICIO · AGENTE S. CALDERÓN
+
+            Destino actual: transporte TX-41, seguridad de a bordo.
+
+            Destino anterior: estación Erebus-Orbital, cuatro meses. Incidente 0219 durante la cena del personal.
+
+            Tratamiento posterior: borrado de memoria selectivo autorizado. Apto para el servicio. Reasignado por traslado urgente.
+
+    SCIENTIST:
+      missions:
+      - code: CIENCIA
+        kind: OFFICIAL
+        title: "Análisis científico"
+        status: ACTIVE
+        description: >-
+          Muestras, sensores y registros. Lo que nadie más entienda, lo explicas tú.
+      - code: BUSCAR_A_MAR
+        kind: SECRET
+        title: "Mar"
+        status: ACTIVE
+        description: >-
+          Tu hermana Mar es técnica de la NEXUS-7. Hace meses que no sabes nada de ella. Si os cruzáis con su nave, quieres saberlo todo.
+      - code: PROMESA_DANI
+        kind: SECRET
+        title: "La promesa de la Compañía"
+        status: ACTIVE
+        description: >-
+          La Compañía te ha prometido una plaza fija en su laboratorio central si vuelves con una muestra biológica nueva en tu contenedor (OBJ-14).
+      - code: DANI_ACTO3
+        kind: SECRET
+        title: "Lo que mató a Mar"
+        status: HIDDEN
+        description: >-
+          Que lo que mató a Mar no llegue a casa, o que llegue la prueba de quién lo permitió. Tú decides.
+      items:
+        - name: "Linterna"
+          description: "OBJ-04. Luz."
+          quantity: 1
+          usable: false
+          consumable: false
+        - name: "Tableta de datos"
+          description: "OBJ-13. Lee registros cifrados sin tirada (el diario de Vey, por ejemplo)."
+          quantity: 1
+          usable: true
+          consumable: false
+        - name: "Contenedor de muestras"
+          description: "OBJ-14. Cabe un parásito muerto o un embrión extraído."
+          quantity: 1
+          usable: true
+          consumable: false
+        - name: "Sensor ambiental"
+          description: "OBJ-15. Temperatura, presión y gases. Detecta los 36 °C de las geodas."
+          quantity: 1
+          usable: true
+          consumable: false
+      files:
+        - code: DOC-12
+          title: "DOC-12 · Vídeo de Mar Saavedra"
+          classification: RESTRICTED
+          status: HIDDEN
+          body: |
+            «Me llamo Mar Saavedra, técnica de la NEXUS-7. Si eres tú, Dani, lo siento. Te dije que este trabajo era aburrido.
+
+            Las geodas no son piedras. Se abren cuando hay calor de cuerpo cerca y lo que sale te salta a la cara. No duele; te duermes. Cuando se suelta, ya te ha dejado algo dentro. Unas horas, un día como mucho, y eso sale por el pecho. Crece muy deprisa y muda la piel. Le duele el fuego. Sangra algo que se come el metal, así que no le disparéis cerca del casco.
+
+            La IA no es una IA de navegación. Lo organiza todo ella: las puertas, la baliza, a quién deja entrar. Rhee se ha ido al Pozo 9 a avisar fuera de su red.
+
+            Lo noto moverse. Si llega alguien, que no se lleve nada de aquí. Ni a nadie.»
+
+  # Escenarios de la pantalla de mesa (imágenes en escenarios/). Los objetos los asigna el máster desde la vista de máster.
+  zones:
+    - id: criosueno
+      name: "Criosueño"
+      group: "Transporte · cubierta A"
+    - id: cocina
+      name: "Cocina y comedor"
+      group: "Transporte · cubierta A"
+      variants: [despues]
+    - id: nucleo
+      name: "Núcleo de MATRIZ"
+      group: "Transporte · cubierta A"
+    - id: puente
+      name: "Puente"
+      group: "Transporte · cubierta A"
+    - id: esclusa
+      name: "Esclusa y trajes EVA"
+      group: "Transporte · cubierta B"
+      items:
+        - code: OBJ-26
+          name: "Traje EVA"
+          description: "15 minutos de oxígeno. Ponérselo cuesta un asalto. Imprescindible en el acto 5."
+          usable: true
+    - id: enfermeria
+      name: "Enfermería"
+      group: "Transporte · cubierta B"
+      variants: [apagon, huida]
+    - id: taller
+      name: "Taller"
+      group: "Transporte · cubierta B"
+      items:
+        - code: OBJ-25
+          name: "Picana"
+          description: "Montarla pide Electricidad. 1D6 y aturde a un humano; a la criatura la hace retroceder. 4 cargas."
+          quantity: 4
+          consumable: true
+    - id: pasillo_b
+      name: "Pasillo B y escalera"
+      group: "Transporte · cubierta B"
+      variants: [apagon, huida]
+    - id: bodega1
+      name: "Bodega 1"
+      group: "Transporte · cubierta C"
+      variants: [apagon, huida]
+    - id: bodega2
+      name: "Bodega 2 y contenedor 7-ALFA"
+      group: "Transporte · cubierta C"
+    - id: maquinas
+      name: "Sala de máquinas"
+      group: "Transporte · cubierta C"
+      variants: [apagon, huida]
+    - id: hangar
+      name: "Hangar y lanzadera"
+      group: "Transporte · cubierta C"
+      variants: [apagon, huida]
+    - id: conducto4
+      name: "Conducto 4"
+      group: "Transporte · cubierta C"
+    - id: e_bahia
+      name: "Bahía 2"
+      group: "Estación Erebus"
+      variants: [emergencia]
+    - id: e_nexus7
+      name: "NEXUS-7"
+      group: "Estación Erebus"
+      items:
+        - code: OBJ-19
+          name: "Botiquín de la NEXUS-7"
+          description: "Con una tirada de Primeros auxilios, cura 1D6 PV. 2 usos."
+          quantity: 2
+          consumable: true
+        - code: OBJ-20
+          name: "Bombonas de oxígeno"
+          description: "Cada una suma 5 minutos de oxígeno en el acto 5."
+          quantity: 2
+          consumable: true
+    - id: e_pasillo
+      name: "Corredor principal"
+      group: "Estación Erebus"
+      variants: [emergencia]
+    - id: e_enfermeria
+      name: "Enfermería de Erebus"
+      group: "Estación Erebus"
+    - id: e_puente
+      name: "Puente y comunicaciones"
+      group: "Estación Erebus"
+      items:
+        - code: OBJ-21
+          name: "Código 7-7-3-1-EREBUS"
+          description: "Código de anulación de oficial. Abre los registros sellados de la terminal y hace falta para apagar a MATRIZ."
+          usable: false
+    - id: e_almacen_fria
+      name: "Almacén de seguridad y cámara fría"
+      group: "Estación Erebus"
+      items:
+        - code: OBJ-16
+          name: "Detector de movimiento"
+          description: "Un pitido por metro. Pita igual por todo lo que respira. Imprescindible en la caza del acto 3."
+        - code: OBJ-17
+          name: "Redes"
+          description: "Cada una inmoviliza un asalto a la criatura mientras es pequeña (acto 3). A la adulta, nada."
+          quantity: 2
+          consumable: true
+        - code: OBJ-18
+          name: "Bengalas"
+          description: "Luz durante un minuto. Es fuego: la criatura retrocede un asalto."
+          quantity: 3
+          consumable: true
+        - code: OBJ-22
+          name: "Tarjeta de Castellanos"
+          description: "Abre el sector 17 y la cámara de contención del laboratorio."
+    - id: e_sector17
+      name: "Sector 17"
+      group: "Estación Erebus"
+      items:
+        - code: OBJ-23
+          name: "Cortador térmico"
+          description: "Fuego en cono de 3 m. La criatura huye; a un humano, 2D6. 6 cargas."
+          quantity: 6
+          consumable: true
+    - id: e_laboratorio
+      name: "Laboratorio central"
+      group: "Estación Erebus"
+      variants: [emergencia]
+      items:
+        - code: OBJ-24
+          name: "Tableta de Mar"
+          description: "Pide contraseña. Contiene el vídeo de Mar (DOC-12)."
+    - id: p_lanzadera
+      name: "Lanzadera por dentro"
+      group: "Planetoide"
+    - id: p_ruta
+      name: "La ruta"
+      group: "Planetoide"
+    - id: p_modulo
+      name: "Módulo de descenso"
+      group: "Planetoide"
+      items:
+        - code: OBJ-27
+          name: "Llave de la baliza"
+          description: "Sin ella, la baliza del Pozo 9 no emite."
+    - id: p_pozo9
+      name: "Pozo 9"
+      group: "Planetoide"
+
+
+  # fin

@@ -1,10 +1,12 @@
 # PROTOCOLO: ECLIPSE — terminal de partida
 
 Web para la partida presencial de Halloween: cuatro jugadores entran desde el móvil con un código personal,
-el máster controla la partida (también desde el móvil) y todo cambia en tiempo real por WebSocket.
+el máster controla la partida (también desde el móvil) y todo cambia en tiempo real.
 
-- **Backend**: Java 21 · Spring Boot 4.1 (Web MVC, WebSocket/STOMP, Security, Data JPA, Flyway) · PostgreSQL 17
-- **Frontend**: React 19 · TypeScript · Vite 7 · Tailwind CSS 4 · @stomp/stompjs · PWA instalable
+Todo corre en Netlify: la web, la API (una función) y la base de datos (Netlify DB).
+
+- **Web**: React 19 · TypeScript · Vite 7 · Tailwind CSS 4 · PWA instalable
+- **API**: TypeScript sobre Netlify Functions (`frontend/netlify/functions/api.mts` y `frontend/server/`) · PostgreSQL (Netlify DB)
 - **Documentos de diseño**: los dos PDF de historia y requisitos técnicos (no están en el repositorio)
 
 ## Estado actual (Fase 1 + Fase 2 del plan)
@@ -13,7 +15,7 @@ el máster controla la partida (también desde el móvil) y todo cambia en tiemp
 |---|---|
 | Acceso por código (o enlace `?code=XXX`), token revocable, roles MÁSTER / JUGADOR | Eventos programables y motor de eventos (Fase 4) |
 | Mensajes privados y globales en tiempo real, persistidos y recuperados al reconectar | Contenido de Misiones, Inventario, Archivos y Mapa (Fase 3) |
-| Bloquear / ocultar módulos por jugador; el backend rechaza acciones sobre módulos bloqueados | Cuenta atrás, apagones, pantallas de emergencia (Fase 5) |
+| Bloquear / ocultar módulos por jugador; el servidor rechaza acciones sobre módulos bloqueados | Cuenta atrás, apagones, pantallas de emergencia (Fase 5) |
 | Salud e infección ocultas; el jugador solo ve una lectura biométrica derivada | Web Push (Fase 6) |
 | Presencia (quién está conectado), acuses de lectura, acciones de jugador, auditoría | Despliegue con HTTPS y dominio |
 | Alertas con vibración, pitido y pantalla roja en el móvil | |
@@ -58,15 +60,15 @@ En **MESA → ESCENARIOS** están las 25 salas de la partida, agrupadas por cubi
 - **HORA DE LA CÁMARA**: el reloj de la sesión. La TV lo muestra debajo del REC de los escenarios; se para y se pone a cero
   desde ahí (lo cuenta el servidor, así que no se desajusta).
 
-Las imágenes están en `backend/src/main/resources/escenarios/` (`<sala>_tv.webp`, `<sala>_<luz>_tv.webp`, `<sala>_master.webp`)
+Las imágenes están en `frontend/server/data/escenarios/` (`<sala>_tv.webp`, `<sala>_<luz>_tv.webp`, `<sala>_master.webp`)
 y el catálogo en `game.zones` de `game-content.yml`. Los escenarios empiezan sin niebla; se puede activar como en los mapas.
 
 ### Cargar el contenido nuevo en una partida que ya existe
 
-El contenido solo se carga en una partida vacía. Para cambiarlo en una base de datos que ya tiene partida, arranca una vez
-con `APP_SEED_RELOAD_CONTENT=true` (en las variables de entorno del host del backend). Borra misiones, objetos y archivos, los vuelve a crear desde
-`game-content.yml`, pone a cada personaje el nombre de `app.seed.players` y su infección a cero. Los códigos de acceso y los
-mensajes se conservan. Después quita la variable para que no se repita en cada arranque.
+El contenido solo se carga en una partida vacía. Para cambiarlo en una base de datos que ya tiene partida, usa
+**REINICIAR PARTIDA** en la guía del máster: borra misiones, objetos, archivos y mensajes, los vuelve a crear desde
+`game-content.yml`, pone a cada personaje el nombre de `seed.yml` y su infección a cero. Los participantes, sus códigos
+de acceso y los mapas subidos se conservan.
 
 ### Mapas generados con IA
 
@@ -75,7 +77,7 @@ D&D Battlemaps SDXL, gratis) y los sube a la partida. Instrucciones en [tools/ma
 
 ## Contenido de la partida
 
-Todo el contenido inicial está en `backend/src/main/resources/game-content.yml` y se carga una vez por partida
+Todo el contenido inicial está en `frontend/server/data/game-content.yml` y se carga una vez por partida
 (cuando aún no tiene misiones). Después se gestiona desde el panel del máster. Reglas que aplica el servidor:
 
 - **Misiones**: las de la tripulación las ven todos; las oficiales y secretas solo su jugador. Una misión `HIDDEN` no viaja
@@ -94,20 +96,20 @@ desbloquear cada uno. Los objetos que se encuentran explorando (OBJ-16 a OBJ-27)
 
 ## Arrancar en local
 
-Requisitos: Java 21, Node 20+, Docker Desktop en marcha. No hace falta Maven (se usa el wrapper).
+Requisitos: Node 22 o posterior. Nada más: ni Java ni Docker.
 
 ```bash
-# 1) Backend en el puerto 8090 (arranca solo el PostgreSQL de compose.yaml la primera vez)
-cd backend
-./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
-
-# 2) Frontend, en otra terminal
 cd frontend
 npm install
-npm run dev                     # https://localhost:5173  y  https://<IP-del-PC>:5173 para los móviles
+
+npm run api                     # 1) la API en el puerto 8090
+npm run dev                     # 2) la web, en otra terminal: https://localhost:5173  y  https://<IP-del-PC>:5173 para los móviles
 ```
 
-Al arrancar, el backend crea la partida de ejemplo y escribe en el log los códigos de acceso:
+`npm run api` es la misma API que corre en Netlify. Sin configurar nada usa un PostgreSQL embebido que guarda los datos
+en `frontend/.data/` (bórrala para empezar de cero). Con `DATABASE_URL=postgresql://...` usa esa base de datos.
+
+Al arrancar, la API crea la partida de ejemplo y escribe en la consola los códigos de acceso:
 
 | Quién | Código |
 |---|---|
@@ -118,8 +120,8 @@ Al arrancar, el backend crea la partida de ejemplo y escribe en el log los códi
 | Ana · Científica | `CIE-6618` |
 | Pantalla de mesa (TV) | `PANTALLA-MESA` |
 
-Los códigos no distinguen mayúsculas, espacios ni guiones (`cie 6618` vale). Están en `backend/src/main/resources/application.yml`
-bajo `app.seed` y se cargan solos en la base de datos la primera vez que arranca el backend. Como son públicos en
+Los códigos no distinguen mayúsculas, espacios ni guiones (`cie 6618` vale). Están en `frontend/server/data/seed.yml`
+y se cargan solos en la base de datos la primera vez que arranca la API. Como son públicos en
 GitHub, cámbialos desde el panel del máster: **ESTACIÓN → CÓDIGOS DE ACCESO** (generar aleatorios o escribir los tuyos).
 El panel avisa mientras quede alguno de ejemplo. Solo se guardan hashes: un código se ve en claro únicamente al cambiarlo.
 
@@ -132,13 +134,13 @@ El panel avisa mientras quede alguno de ejemplo. Solo se guardan hashes: un cód
    tenga certificado válido (en modo app no se puede aceptar un certificado autofirmado).
 4. Si el certificado da guerra, `npm run dev:http` sirve en HTTP normal. Perderás la pantalla siempre encendida (Wake Lock exige HTTPS).
 
-El servidor de Vite reenvía `/api` y `/ws` al backend en el puerto 8090, así que los móviles solo necesitan la IP del PC.
+El servidor de Vite reenvía `/api` a la API local del puerto 8090, así que los móviles solo necesitan la IP del PC.
 
 ### Qué hace la web por ser móvil
 
 - **PWA**: `manifest.webmanifest`, iconos (`npm run icons` los regenera), pantalla completa sin barra del navegador, color de barra de estado.
 - **Pantalla encendida** mientras la pestaña está visible (Screen Wake Lock); se vuelve a pedir al desbloquear el móvil.
-- **Reconexión inmediata** al volver del bloqueo o recuperar red: se reabre el WebSocket y se recarga el estado por REST, sin duplicar mensajes.
+- **Reconexión inmediata** al volver del bloqueo o recuperar red: se vuelve a preguntar al servidor y se recarga el estado, sin duplicar mensajes.
 - **Ergonomía táctil**: barra de navegación inferior, botones de 44 px, campos a 16 px (iOS no hace zoom), sin retardo de doble toque,
   márgenes para el notch y la barra de gestos, sin "tirar para recargar".
 - **Avisos**: vibración (Android), pitido sintetizado y pantalla roja en las alertas. El audio se desbloquea con el primer toque.
@@ -148,36 +150,35 @@ El servidor de Vite reenvía `/api` y `/ws` al backend en el puerto 8090, así q
 ## Pruebas
 
 ```bash
-cd backend
-./mvnw test
+cd frontend
+npm test            # la API contra un PostgreSQL embebido en memoria
+npm run typecheck   # tipos de la web y de la API
 ```
 
-Los tests (`EclipseFlowTests`) levantan la aplicación con H2 en memoria y comprueban los criterios de aceptación:
-un privado solo llega a su destinatario y un global a todos (REST y WebSocket), un jugador no puede usar endpoints
-del máster, el backend rechaza acciones sobre módulos bloqueados, la infección nunca viaja al jugador y un token
-inválido o una suscripción a un topic ajeno se rechazan en STOMP.
+Los tests (`server/test/app.test.ts`) comprueban los criterios de aceptación: un privado solo llega a su destinatario y
+un global a todos (por la API y por los eventos), un jugador no puede usar endpoints del máster, se rechazan las acciones
+sobre módulos bloqueados, la infección nunca viaja al jugador y la mesa solo llega a la TV y al máster.
+Con `TEST_DATABASE_URL=postgresql://...` (una base de datos vacía) corren contra un PostgreSQL de verdad.
 
 ## Cómo está organizado
 
 ```
-compose.yaml                      PostgreSQL para desarrollo
-backend/
-  src/main/resources/application.yml      configuración y partida de ejemplo (app.seed)
-  src/main/resources/game-content.yml     misiones, objetos, archivos y plano iniciales (prefijo game.*)
-  src/main/resources/db/migration/        Flyway (V1 esquema, V2 contenido, V3 pantalla de mesa)
-  src/main/java/es/eclipse/backend/
-    config/      SecurityConfig (token Bearer, roles), WebSocketConfig (STOMP), AppProperties, GameContentProperties
-    security/    EclipsePrincipal, TokenService, filtro HTTP, interceptor STOMP, limitador de intentos
-    domain/      GameSession, Player, Message, PlayerState, ModuleState, PlayerAction, AuditLog,
-                 Mission, InventoryItem, GameFile, MapSector
-    service/     Auth, Message, Module, PlayerState, PlayerAction, Presence, Master, RealtimePublisher,
-                 Mission, Inventory, File, Map
-    web/         SessionController, PlayerController, MasterController, ApiExceptionHandler, dto/
-    seed/        SeedDataRunner (partida y códigos), ContentSeeder (contenido del YAML)
+netlify.toml                      build, función de la API (/api/*) y rutas de la web
 frontend/
-  public/        manifest.webmanifest, sw.js, icons/
+  netlify/functions/api.mts       entrada de la API en Netlify
+  server/
+    app.ts         todas las rutas de la API y sus reglas (acceso, mensajes, módulos, contenido, mesa, eventos)
+    display.ts     estado de la pantalla de mesa: lo que llega se acota y corrige
+    seed.ts        partida de ejemplo, carga del contenido y reinicio de la partida
+    migrations.ts  esquema de la base de datos, por versiones
+    db.ts          PostgreSQL (Netlify DB); db-pglite.ts, el embebido de desarrollo y tests
+    dev.ts         la API en local (npm run api)
+    data/          game-content.yml (misiones, objetos, archivos, plano, escenarios), seed.yml (partida y códigos
+                   de ejemplo) y escenarios/ (imágenes)
+    test/          tests de la API
+  public/        manifest.webmanifest, sw.js, icons/, retratos/
   scripts/       make-icons.mjs (genera los iconos PNG sin dependencias)
-  src/lib/       api.ts (REST), realtime.ts (STOMP con reconexión), auth.ts, notify.ts, wakeLock.ts, pwa.ts, types.ts
+  src/lib/       api.ts (REST), realtime.ts (eventos con reconexión), auth.ts, notify.ts, wakeLock.ts, pwa.ts, types.ts
   src/pages/     JoinPage, TvScreen (pantalla de mesa), PlayerTerminal (DIRECTO, COMMS, MISIÓN, OBJETOS, ARCHIVOS, MAPA, BIO),
                  MasterPanel (Tripulación con ficha por jugador, Transmitir, Estación, Registro)
   src/components/ BottomNav, Icon, MessageBubble, LockOverlay, AlertFlash, StatusDot,
@@ -205,10 +206,13 @@ frontend/
 | POST / DELETE | `/api/master/countdown` | máster | Iniciar `{label, seconds}` o cancelar la cuenta atrás |
 | POST | `/api/master/players/{id}/code` | máster | Cambiar `{code}` o generar el código de un participante |
 | GET | `/api/display/bootstrap` | TV y máster | Estado de la mesa, mapas, plano y sesión |
-| GET | `/api/display/maps/{id}/image` | TV y máster | Imagen de un mapa |
+| GET | `/api/display/maps/{id}/image` | TV y máster | Imagen de un mapa, por trozos (`?part=n`; `X-Map-Parts` dice cuántos) |
+| GET | `/api/events` | autenticado | Eventos pendientes (`?after=cursor`); ver «Tiempo real» |
+| GET | `/api/health` | público | `{"status":"UP"}` si la API y la base de datos responden |
 | POST | `/api/master/display/link` | máster | Acceso de la pantalla para abrirla en otra ventana (desconecta la TV que hubiera) |
 | PUT | `/api/master/display` | máster | Estado completo de la mesa (el servidor lo acota y corrige) |
-| POST / DELETE | `/api/master/maps[/{id}]` | máster | Subir (`?name&width&height`, cuerpo = imagen o vídeo MP4/WEBM) o borrar un mapa |
+| POST / DELETE | `/api/master/maps[/{id}]` | máster | Subir (`?name&width&height&size`, cuerpo = imagen o vídeo MP4/WEBM) o borrar un mapa |
+| PUT | `/api/master/maps/{id}/parts/{n}` | máster | Siguiente trozo de un mapa que no cabe en una petición (máx. 4 MB cada una) |
 | GET | `/api/master/overview` | máster | Jugadores, conexión, estado oculto y módulos |
 | POST | `/api/master/messages` | máster | Mensaje privado (`recipientId`) o global (sin destinatario) |
 | PATCH | `/api/master/players/{id}/modules/{module}` | máster | `{locked, visible}` |
@@ -219,10 +223,13 @@ frontend/
 
 Los errores vuelven como `application/problem+json` con un campo `code` (`INVALID_CODE`, `MODULE_LOCKED`, `FORBIDDEN`, …).
 
-### Canales STOMP (`/ws`)
+### Tiempo real (`/api/events`)
 
-El token va en la cabecera `Authorization: Bearer …` del CONNECT. El servidor cierra la conexión ante cualquier
-suscripción no permitida.
+Netlify no admite WebSockets, así que cada cambio se guarda como evento y los clientes los piden: `GET /api/events` sin
+parámetros devuelve el cursor actual; con `?after=<cursor>`, los eventos posteriores. Si no hay ninguno, el servidor
+retiene la petición unos segundos (6 por defecto; `EVENTS_HOLD_MS` lo cambia, y con `0` contesta al momento) y responde
+en cuanto llega algo. Cada evento lleva su canal (`destination`) y solo se entrega a quien puede verlo. Preguntar por
+eventos cuenta además como señal de vida: de ahí sale quién está conectado.
 
 | Destino | Quién recibe | Eventos (`type`) |
 |---|---|---|
@@ -232,54 +239,40 @@ suscripción no permitida.
 | `/topic/session/{sessionId}/display` | TV y máster | `DISPLAY` (estado de la mesa), `MAPS` |
 | `/topic/session/{sessionId}/master` | solo el máster | `MESSAGE`, `MESSAGE_READ`, `MODULES`, `PLAYER_STATE`, `PRESENCE`, `PLAYER_ACTION`, `SESSION`, `MISSIONS`, `ITEMS`, `FILES`, `MAP` |
 
-Cada evento llega como `{ "type": "...", "payload": {...}, "ts": "..." }`. Al reconectar, el cliente vuelve a pedir
+Cada evento llega como `{ "destination": "...", "type": "...", "payload": {...}, "ts": "..." }`. Al reconectar, el cliente vuelve a pedir
 `/api/player/me` y `/api/player/messages` y descarta duplicados por id.
 
-## Despliegue: frontend y base de datos en Netlify
+## Despliegue: todo en Netlify
 
-El frontend se publica en Netlify (`netlify.toml`) y la base de datos es **Netlify DB** (PostgreSQL de Neon, creado desde
-Netlify). El backend es una aplicación Spring Boot con WebSocket: Netlify no ejecuta ese tipo de servicio, así que va en
-un host que arranque contenedores Docker (`backend/Dockerfile`, perfil `prod`). El móvil habla directamente con el
-backend para `/api` y `/ws` (Netlify no reenvía WebSockets), por eso el frontend necesita su URL al compilar.
+`netlify.toml` lo deja preparado: compila la web (`frontend/`), publica la API como función (`/api/*`) y le adjunta el
+contenido de la partida. La web y la API comparten dominio, así que no hay CORS ni direcciones que configurar.
 
-### 1. Base de datos: Netlify DB
+1. **Sitio**. En Netlify: **Add new site → Import an existing project** y elige el repositorio. No hay que tocar nada:
+   `base`, comando y carpeta salen de `netlify.toml`.
+2. **Base de datos**. En el sitio, activa **Netlify DB** (extensión Neon; también con `npx netlify db init`). Netlify
+   define sola la variable `NETLIFY_DATABASE_URL`, que es la que usa la API. Si la base de datos la creó Netlify sin
+   cuenta de Neon, **reclámala** (*Claim database*) desde el panel: las que no se reclaman se borran a los pocos días.
+3. **Deploy**. Vuelve a publicar después de activar la base de datos. La primera petición crea las tablas y la partida
+   de ejemplo. Comprueba `https://<tu-sitio>.netlify.app/api/health` → `{"status":"UP"}`.
+4. Entra como máster y cambia los códigos de acceso (**ESTACIÓN → CÓDIGOS DE ACCESO**): los de ejemplo son públicos.
 
-1. En el sitio de Netlify, activa **Netlify DB** (extensión Neon). También se puede con `npx netlify db init`.
-2. Netlify guarda la conexión en las variables `NETLIFY_DATABASE_URL` (con pool) y `NETLIFY_DATABASE_URL_UNPOOLED`
-   (directa). Copia el valor de la **directa**: `postgresql://usuario:clave@host/base?sslmode=require`.
-3. Si la base de datos la creó Netlify sin cuenta de Neon, **reclámala** (*Claim database*) desde el panel de Netlify:
-   las que no se reclaman se borran a los pocos días.
+La web queda en `https://nexus-7-terminal.netlify.app` con HTTPS real: los móviles pueden instalarla desde «Añadir a
+pantalla de inicio» sin avisos, también en iPhone.
 
-Las tablas las crea Flyway en el primer arranque del backend; no hay que preparar nada a mano.
+Variables de entorno (todas opcionales salvo la que pone Netlify DB):
 
-### 2. Backend
+| Variable | Para qué |
+|---|---|
+| `NETLIFY_DATABASE_URL` | La pone Netlify DB. Fuera de Netlify vale `DATABASE_URL`. |
+| `APP_SEED_MASTER_CODE`, `APP_SEED_DISPLAY_CODE` | Códigos del máster y de la TV al crear la partida (en vez de los de `seed.yml`). |
+| `EVENTS_HOLD_MS` | Cuánto retiene `/api/events` una petición sin novedades (por defecto 6000). |
 
-1. Despliega `backend/` con su `Dockerfile` en el host que uses.
-2. Variables de entorno:
-   - `SPRING_PROFILES_ACTIVE=prod`
-   - `NETLIFY_DATABASE_URL_UNPOOLED=<la URL del paso anterior>`. Se pega tal cual: el backend la convierte a JDBC y saca
-     de ella el usuario y la clave. También acepta `NETLIFY_DATABASE_URL` o `DATABASE_URL`, o las de Spring de siempre
-     (`SPRING_DATASOURCE_URL` en formato `jdbc:postgresql://...`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`).
-   - `FRONTEND_ORIGIN` solo si el frontend no está en `https://nexus-7-terminal.netlify.app` (ese ya está permitido
-     para CORS y WebSocket).
-   - `PORT` si el host no lo define (por defecto, 8090).
-3. Comprueba `https://<tu-backend>/actuator/health` → `{"status":"UP"}`.
-
-Si el host apaga el servicio cuando no hay tráfico, la web hace un ping cada 4 minutos mientras hay un terminal abierto,
-así que durante la partida no se duerme. Abre el panel del máster un par de minutos antes de empezar.
-
-### 3. Frontend en Netlify
-
-1. En Netlify: **Add new site → Import an existing project**, elige el repositorio. `netlify.toml` ya fija
-   `base = frontend`, `npm run build` y `publish = dist`.
-2. En **Site configuration → Environment variables** añade `VITE_API_URL = https://<tu-backend>` (sin barra final).
-3. Deploy. La web queda en `https://nexus-7-terminal.netlify.app` con HTTPS real: los móviles pueden instalarla desde
-   «Añadir a pantalla de inicio» sin avisos, también en iPhone.
-4. Si cambias el nombre del sitio o pones dominio propio, define `FRONTEND_ORIGIN` en el backend. Si cambia la URL del
-   backend, cambia `VITE_API_URL` y vuelve a publicar: la URL queda grabada en la web al compilar.
-
-### Alternativa: todo en un solo host
-
-`cd frontend && npm run build`, copiar `frontend/dist/*` a `backend/src/main/resources/static/` y desplegar solo el backend
-(ya reenvía `/player` y `/master` a `index.html`). Sin CORS ni `VITE_API_URL`; se pierde la CDN de Netlify, que para
-cinco móviles no importa.
+Notas:
+- Si en el sitio queda una variable `VITE_API_URL` de un despliegue anterior, bórrala: ya no se usa.
+- Si la base de datos viene del backend anterior (tablas creadas por Flyway), se aprovecha tal cual: la API aplica solo
+  los cambios que faltan.
+- Una función admite pocos MB por petición, por eso los mapas se suben y se descargan en trozos de 3 MB. Los límites
+  siguen siendo 8 MB por imagen y 30 MB por vídeo.
+- Durante la partida, cada dispositivo mantiene una petición abierta con la API casi todo el tiempo. Vigila el consumo
+  de funciones del plan de Netlify; `EVENTS_HOLD_MS=0` gasta menos tiempo de función a cambio de más peticiones y
+  un segundo y medio de retraso.

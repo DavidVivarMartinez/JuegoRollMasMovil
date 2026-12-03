@@ -1,4 +1,4 @@
-// Tipos espejo de los DTOs del backend (es.eclipse.backend.web.dto.Dtos)
+// Tipos espejo de lo que devuelve la API (frontend/server/app.ts)
 
 export type Role = "MASTER" | "PLAYER" | "DISPLAY";
 export type GameModule = "COMMS" | "MISSIONS" | "INVENTORY" | "FILES" | "MAP" | "BIOMETRICS";

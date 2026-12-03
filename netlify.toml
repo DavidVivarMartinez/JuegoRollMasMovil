@@ -1,5 +1,5 @@
-# Netlify: frontend estatico. Configura VITE_API_URL en Site settings > Environment variables
-# con la URL publica del backend (sin barra final). La base de datos es Netlify DB (ver README, "Despliegue").
+# Todo en Netlify: la web (frontend estatico), la API (una funcion, frontend/netlify/functions/api.mts)
+# y la base de datos (Netlify DB; al activarla, Netlify define NETLIFY_DATABASE_URL). Ver README, "Despliegue".
 
 [build]
   base = "frontend"
@@ -8,6 +8,19 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # Contenido de la partida que lee la API: game-content.yml, seed.yml y las imagenes de los escenarios
+  included_files = ["server/data/**"]
+
+# La API: /api/* lo atiende la funcion
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
 
 # Rutas de la SPA (/player, /master) -> index.html
 [[redirects]]

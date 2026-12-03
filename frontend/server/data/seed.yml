@@ -1,0 +1,30 @@
+# Partida de ejemplo: se crea sola la primera vez que la base de datos está vacía.
+# CAMBIA LOS CÓDIGOS antes de la partida real: desde el panel del máster (ESTACIÓN > CÓDIGOS DE ACCESO)
+# o, antes del primer arranque, con las variables de entorno APP_SEED_MASTER_CODE y APP_SEED_DISPLAY_CODE.
+session-name: "PROTOCOLO: ECLIPSE"
+master-name: "Máster"
+master-code: "ECLIPSE-MASTER"
+# Pantalla de mesa (la TV conectada al ordenador): entra con este código y muestra lo que decide el máster
+display-name: "Pantalla de mesa"
+display-code: "PANTALLA-MESA"
+players:
+  - name: David
+    character: Álex Arrieta
+    character-code: ENGINEER
+    code: "ING-7731"
+    infection: 0
+  - name: Laura
+    character: Noa Okafor
+    character-code: MEDIC
+    code: "MED-2048"
+    infection: 0
+  - name: Carlos
+    character: Sasha Calderón
+    character-code: SECURITY
+    code: "SEG-0917"
+    infection: 0
+  - name: Ana
+    character: Dani Saavedra
+    character-code: SCIENTIST
+    code: "CIE-6618"
+    infection: 0

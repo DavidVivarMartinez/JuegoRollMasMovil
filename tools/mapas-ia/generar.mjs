@@ -10,7 +10,7 @@
  *   node tools/mapas-ia/generar.mjs --subir salida/corredor-42.png --nombre "Corredor principal"
  *       sube una imagen ya generada (pide el código del máster con ECLIPSE_MASTER_CODE)
  *
- * Opciones: --comfy http://127.0.0.1:8188   --api <URL del backend> (o ECLIPSE_API_URL; por defecto, el local)
+ * Opciones: --comfy http://127.0.0.1:8188   --api <URL de la web> (o ECLIPSE_API_URL; por defecto, la API local)
  *           --modelo dDBattlemapsSDXL10_upscaleV10.safetensors   --pasos 30   --salida tools/mapas-ia/salida
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -111,13 +111,24 @@ async function subir(file, nombre) {
   const isPng = png.subarray(1, 4).toString("ascii") === "PNG";
   const width = isPng ? png.readUInt32BE(16) : config.ancho;
   const height = isPng ? png.readUInt32BE(20) : config.alto;
-  const params = new URLSearchParams({ name: nombre, width: String(width), height: String(height) });
-  const up = await fetch(`${api}/api/master/maps?${params}`, {
+  // la API admite pocos MB por petición: los mapas grandes viajan en trozos
+  const TROZO = 3 * 1024 * 1024;
+  const params = new URLSearchParams({ name: nombre, width: String(width), height: String(height), size: String(png.length) });
+  let up = await fetch(`${api}/api/master/maps?${params}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "image/png" },
-    body: png,
+    body: png.subarray(0, TROZO),
   });
   if (!up.ok) throw new Error(`Subida rechazada: ${up.status} ${await up.text()}`);
+  const { id } = await up.clone().json();
+  for (let parte = 1; parte * TROZO < png.length; parte++) {
+    up = await fetch(`${api}/api/master/maps/${id}/parts/${parte}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream" },
+      body: png.subarray(parte * TROZO, (parte + 1) * TROZO),
+    });
+    if (!up.ok) throw new Error(`Subida rechazada: ${up.status} ${await up.text()}`);
+  }
   return up.json();
 }
 

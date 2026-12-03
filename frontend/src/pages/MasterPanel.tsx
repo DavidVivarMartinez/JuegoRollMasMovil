@@ -18,7 +18,6 @@ import StatusDot from "../components/StatusDot";
 import { api, ApiError, type FileInput, type ItemInput, type MissionInput } from "../lib/api";
 import { clearSession, loadSession } from "../lib/auth";
 import { useRealtime } from "../lib/realtime";
-import { useKeepAlive } from "../lib/keepAlive";
 import { useWakeLock } from "../lib/wakeLock";
 import {
   ALL_MODULES,
@@ -169,7 +168,6 @@ export default function MasterPanel() {
   const flushTimer = useRef<number | undefined>(undefined);
 
   useWakeLock();
-  useKeepAlive();
 
   const showError = useCallback((e: unknown) => {
     // errores del servidor con su código; los del propio panel (formato de vídeo, tamaño...) con su mensaje
@@ -446,7 +444,7 @@ export default function MasterPanel() {
 
   const applySession = (dto: SessionDto) => setOverview((prev) => (prev ? { ...prev, session: dto } : prev));
 
-  // contenido: las listas se refrescan con el evento STOMP; aplicamos también la respuesta para no esperar
+  // contenido: las listas se refrescan con el evento del servidor; aplicamos también la respuesta para no esperar
   const createMission = (input: MissionInput) =>
     guard(async () => {
       const m = await api.master.createMission(input);
