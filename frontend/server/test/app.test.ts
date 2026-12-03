@@ -225,17 +225,20 @@ test("pantalla de mesa: estado, reloj, escenarios y mapas por trozos", async () 
   const boot = (await call("GET", "/api/display/bootstrap", { as: "tv" })).data;
   assert.equal(boot.state.scene, "STATION");
   assert.equal(boot.state.scenes.STATION.tokens.length, 4);
+  assert.ok(boot.state.scenes.STATION.tokens.every((t: any) => !t.visible), "las fichas empiezan fuera de escena");
   assert.ok(boot.zones.length > 0);
   assert.ok(boot.zones.every((z: any) => z.items.length === 0), "la TV no recibe los objetos de los escenarios");
   const zone = content.game.zones[0].id;
 
   const cursor = await cursorOf("tv");
   const playerCursor = await cursorOf("eng");
-  const state = { ...boot.state, rev: "t1", scene: `ZONE:${zone}`, scenes: { ...boot.state.scenes, [`ZONE:${zone}`]: { tokens: [{ id: "x", label: "Cosa", color: "rojo", x: 7, y: -1, visible: true }], fog: null }, "MAP:999": {} }, clock: { elapsedMs: 99999, runningSince: null } };
+  const state = { ...boot.state, rev: "t1", scene: `ZONE:${zone}`, scenes: { ...boot.state.scenes, [`ZONE:${zone}`]: { tokens: [{ id: "x", label: "Cosa", color: "rojo", x: 7, y: -1, visible: true }], fog: null, tokenScale: 9 }, "MAP:999": {} }, clock: { elapsedMs: 99999, runningSince: null } };
   const saved = (await call("PUT", "/api/master/display", { as: "master", json: state })).data;
   assert.equal(saved.scene, `ZONE:${zone}`);
   assert.deepEqual(saved.scenes[`ZONE:${zone}`].tokens[0], { id: "x", label: "Cosa", color: "#ff4d4d", x: 1, y: 0, visible: true, playerId: null });
   assert.ok(!("MAP:999" in saved.scenes));
+  assert.equal(saved.scenes[`ZONE:${zone}`].tokenScale, 2.5, "el tamaño de las fichas se acota");
+  assert.equal(saved.scenes.STATION.tokenScale, null);
   assert.equal(saved.clock.elapsedMs, 0, "el reloj no lo toca el cliente");
   await call("PUT", "/api/master/display", { as: "master", json: { ...saved, rev: "t2" } });
   const tvEvents = await eventsOf("tv", cursor);
@@ -312,6 +315,18 @@ test("códigos, nombres y expulsiones", async () => {
   assert.equal((await call("GET", "/api/display/bootstrap", { as: "tv" })).status, 401);
   tokens.tv = link.token;
   assert.ok((await call("GET", "/api/master/audit", { as: "master" })).data.some((a: any) => a.action === "DISPLAY_LINK"));
+});
+
+test("lo que leen los jugadores no da pistas de la criatura", async () => {
+  const banned = /criatura|ácido|geoda|parásit|embri|gestaci|acto \d|a un humano|apagar a MATRIZ/i;
+  const overview = (await call("GET", "/api/master/overview", { as: "master" })).data;
+  const items = overview.items.filter((i: any) => banned.test(i.description ?? ""));
+  assert.deepEqual(items.map((i: any) => i.name), [], "inventarios con pistas");
+  const boot = (await call("GET", "/api/display/bootstrap", { as: "master" })).data;
+  const zoneItems = boot.zones.flatMap((z: any) => z.items).filter((i: any) => banned.test(i.description ?? ""));
+  assert.deepEqual(zoneItems.map((i: any) => i.code), [], "objetos de escenario con pistas");
+  const me = (await call("GET", "/api/player/me", { as: "med" })).data;
+  assert.ok(!banned.test(JSON.stringify(me.items ?? [])), "el inventario de Noa da pistas");
 });
 
 test("reiniciar la partida la deja como nueva y avisa a todas las pantallas", async () => {

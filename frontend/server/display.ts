@@ -6,7 +6,8 @@ import { NORMAL } from "./content.ts";
  */
 export interface Token { id: string; label: string; color: string; x: number; y: number; visible: boolean; playerId: string | null }
 export interface Fog { enabled: boolean; cols: number; rows: number; revealed: string }
-export interface SceneState { tokens: Token[]; fog: Fog }
+/** tokenScale: tamaño de las fichas en esta escena respecto al de serie del mapa (1 = el de serie); null, el de serie */
+export interface SceneState { tokens: Token[]; fog: Fog; tokenScale: number | null }
 export interface Overlay { type: string; title: string | null; text: string | null }
 /** Tiempo de juego: elapsedMs acumulado más lo que lleva corriendo desde runningSince, si corre. */
 export interface SessionClock { elapsedMs: number; runningSince: string | null }
@@ -28,6 +29,9 @@ const OVERLAYS = new Set(["NONE", "BLACKOUT", "ALERT", "MESSAGE"]);
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const MAX_SCENES = 60;
 const MAX_TOKENS = 40;
+/** Tamaño de las fichas de una escena respecto al de serie: de la mitad a dos veces y media. */
+const MIN_TOKEN_SCALE = 0.5;
+const MAX_TOKEN_SCALE = 2.5;
 
 function truncate(v: unknown, max: number): string | null {
   if (v == null) return null;
@@ -75,7 +79,10 @@ function sanitizeScene(scene: any): SceneState {
   const raw = typeof f?.revealed === "string" ? f.revealed : "";
   let revealed = "";
   for (let i = 0; i < cols * rows; i++) revealed += raw[i] === "1" ? "1" : "0";
-  return { tokens, fog: { enabled: !!f?.enabled, cols, rows, revealed } };
+  const rawScale = scene?.tokenScale;
+  const tokenScale =
+    typeof rawScale === "number" && Number.isFinite(rawScale) ? Math.max(MIN_TOKEN_SCALE, Math.min(MAX_TOKEN_SCALE, rawScale)) : null;
+  return { tokens, fog: { enabled: !!f?.enabled, cols, rows, revealed }, tokenScale };
 }
 
 /** Acota y corrige el estado: nunca rechaza, para que un fallo menor del cliente no deje la TV sin actualizar. */
@@ -126,7 +133,7 @@ export function colorFor(characterCode: string | null): string {
   }
 }
 
-/** Plano de la estación con las fichas de los jugadores junto al hangar, sin niebla ni efectos. */
+/** Plano de la estación con las fichas de los jugadores fuera de escena (el máster las mete), sin niebla ni efectos. */
 export function defaultState(crew: { id: string; name: string; character_code: string | null }[]): DisplayState {
   const tokens: Token[] = crew.map((p, index) => ({
     id: `p-${p.id}`,
@@ -134,13 +141,13 @@ export function defaultState(crew: { id: string; name: string; character_code: s
     color: colorFor(p.character_code),
     x: 0.05 + index * 0.065,
     y: 0.64,
-    visible: true,
+    visible: false,
     playerId: p.id,
   }));
   return {
     rev: "server",
     scene: "STATION",
-    scenes: { STATION: { tokens, fog: { enabled: false, cols: 12, rows: 12, revealed: "0".repeat(144) } } },
+    scenes: { STATION: { tokens, fog: { enabled: false, cols: 12, rows: 12, revealed: "0".repeat(144) }, tokenScale: null } },
     overlay: { type: "NONE", title: null, text: null },
     glitch: false,
     showCountdown: true,
