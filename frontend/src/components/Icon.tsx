@@ -15,7 +15,8 @@ export type IconName =
   | "tv"
   | "eye"
   | "eyeOff"
-  | "upload";
+  | "upload"
+  | "rules";
 
 const PATHS: Record<IconName, string> = {
   direct: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
@@ -35,6 +36,8 @@ const PATHS: Record<IconName, string> = {
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6",
   eyeOff: "M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2",
   upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
+  // un dado de seis visto de frente
+  rules: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01",
 };
 
 export default function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {

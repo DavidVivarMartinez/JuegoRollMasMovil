@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { COUNTDOWN_SHORTCUTS } from "../lib/guide";
 import type { SessionDto } from "../lib/types";
 
 const PRESETS = [1, 3, 5, 10, 15];
@@ -29,7 +30,7 @@ export default function CountdownControl({
   onError: (e: unknown) => void;
   title?: string;
 }) {
-  const [label, setLabel] = useState("SECUENCIA DE DESACOPLE");
+  const [label, setLabel] = useState("");
   const [minutes, setMinutes] = useState(5);
   const [now, setNow] = useState(() => Date.now());
   const endsAt = session?.countdownEndsAt ? Date.parse(session.countdownEndsAt) : null;
@@ -78,11 +79,32 @@ export default function CountdownControl({
         </div>
       ) : (
         <>
+          <div>
+            <div className="mb-1.5 text-[9px] tracking-[0.3em] text-term-dim">ATAJOS DEL GUION · RELLENAN ETIQUETA Y MINUTOS</div>
+            <div className="flex flex-wrap gap-2">
+              {COUNTDOWN_SHORTCUTS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  title={c.when}
+                  onClick={() => {
+                    setLabel(c.label);
+                    setMinutes(c.minutes);
+                  }}
+                  className={`min-h-[40px] rounded border px-3 text-left text-[10px] tracking-widest ${
+                    label === c.label ? "border-term-cyan bg-term-cyan/10 text-term-cyan" : "border-term-cyan/50 text-term-cyan/80"
+                  }`}
+                >
+                  {c.label} · {c.minutes} MIN
+                </button>
+              ))}
+            </div>
+          </div>
           <input
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             maxLength={120}
-            placeholder="Etiqueta"
+            placeholder="ETIQUETA (LA VEN LA TV Y LOS MÓVILES)"
             className="h-11 w-full rounded border border-term-line bg-term-bg px-3 text-term-green"
           />
           <div className="flex flex-wrap gap-2">
@@ -108,7 +130,9 @@ export default function CountdownControl({
               <button
                 type="button"
                 onClick={() => void start(minutes)}
-                className="min-h-[44px] rounded border border-term-line px-3 text-[11px] tracking-widest text-term-dim"
+                className={`min-h-[44px] rounded border px-3 text-[11px] tracking-widest ${
+                  label.trim() ? "border-term-green bg-term-green/10 text-term-green" : "border-term-line text-term-dim"
+                }`}
               >
                 INICIAR
               </button>

@@ -6,6 +6,7 @@ import Countdown from "../components/Countdown";
 import Icon, { type IconName } from "../components/Icon";
 import LockOverlay from "../components/LockOverlay";
 import MessageBubble from "../components/MessageBubble";
+import RulesSheet from "../components/RulesSheet";
 import StationMap, { MapLegend, SECTOR_TONE } from "../components/StationMap";
 import StatusDot from "../components/StatusDot";
 import { api, ApiError } from "../lib/api";
@@ -107,6 +108,7 @@ export default function PlayerTerminal() {
   const [flash, setFlash] = useState<Message | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [showRules, setShowRules] = useState(false);
   const [seenDirect, setSeenDirect] = useState(() => loadNumber("eclipse.seenDirect"));
   const [seenComms, setSeenComms] = useState(() => loadNumber("eclipse.seenComms"));
   const [acked, setAcked] = useState(() => loadSet("eclipse.acked"));
@@ -354,6 +356,7 @@ export default function PlayerTerminal() {
 
   return (
     <div className="scanlines flex h-full flex-col bg-term-bg text-term-green" onPointerDown={primeAudio}>
+      {showRules && <RulesSheet audience="player" onClose={() => setShowRules(false)} />}
       <header className="safe-top shrink-0 border-b border-term-line bg-term-bg">
         <div className="flex items-center gap-3 px-4 py-2.5">
           <div className="min-w-0 flex-1">
@@ -367,6 +370,14 @@ export default function PlayerTerminal() {
               <StatusDot status={status} />
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowRules(true)}
+            aria-label="Reglas"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-term-line text-term-dim active:bg-white/10"
+          >
+            <Icon name="rules" className="h-5 w-5" />
+          </button>
           <button
             type="button"
             onClick={() => void logout()}
