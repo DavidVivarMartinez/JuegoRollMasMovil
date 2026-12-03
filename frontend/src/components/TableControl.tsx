@@ -14,6 +14,7 @@ import { isVideoType, prepareMedia, useMapImage } from "../lib/mapImages";
 import { canPickScreens, listScreens, openTvWindow, type ScreenInfo } from "../lib/screens";
 import type {
   DisplayFog,
+  DisplayToken,
   DisplayScene,
   DisplayState,
   Item,
@@ -151,6 +152,20 @@ export default function TableControl({
     patchScene((s) => ({ ...s, tokens: s.tokens.map((t) => (t.id === id ? { ...t, x, y } : t)) }), final);
 
   const setFog = (fog: DisplayFog, final = true) => patchScene((s) => ({ ...s, fog }), final);
+
+  /** Fuera de escena: la ficha sale de la TV y espera en la franja de debajo, con su última posición guardada. */
+  const benchToken = (id: string, x?: number, y?: number) => {
+    if (selected === id) setSelected(null);
+    patchScene((s) => ({
+      ...s,
+      tokens: s.tokens.map((t) => (t.id === id ? { ...t, visible: false, x: x ?? t.x, y: y ?? t.y } : t)),
+    }));
+  };
+  const unbenchToken = (id: string) => {
+    patchScene((s) => ({ ...s, tokens: s.tokens.map((t) => (t.id === id ? { ...t, visible: true } : t)) }));
+    setTool("move");
+    setSelected(id);
+  };
 
   const addToken = () => {
     const label = newToken.label.trim();
@@ -312,8 +327,17 @@ export default function TableControl({
             selectedToken={selected}
             onSelectToken={setSelected}
             onMoveToken={moveToken}
+            onBenchToken={benchToken}
             onFogChange={setFog}
           />
+          {scene && scene.tokens.length > 0 && (
+            <OffstageStrip
+              tokens={scene.tokens}
+              selected={selected}
+              onBench={(id) => benchToken(id)}
+              onReturn={unbenchToken}
+            />
+          )}
           {zone && (
             <div className="flex items-center justify-between gap-2 px-1 pt-1 text-[9px] tracking-widest text-term-dim">
               <span>{asTv ? `ASÍ LO VE LA TV · ${VARIANT_LABEL[variant] ?? variant.toUpperCase()}` : "VISTA DE MÁSTER · LA TV NO LA VE"}</span>
@@ -420,8 +444,8 @@ export default function TableControl({
                   </button>
                   <button
                     type="button"
-                    aria-label={t.visible ? "Ocultar en la TV" : "Mostrar en la TV"}
-                    onClick={() => patchScene((s) => ({ ...s, tokens: s.tokens.map((x) => (x.id === t.id ? { ...x, visible: !x.visible } : x)) }))}
+                    aria-label={t.visible ? "Sacar de escena" : "Volver a escena"}
+                    onClick={() => (t.visible ? benchToken(t.id) : unbenchToken(t.id))}
                     className="flex h-9 w-9 items-center justify-center rounded border border-term-line text-term-dim"
                   >
                     <Icon name={t.visible ? "eye" : "eyeOff"} className="h-4 w-4" />
@@ -742,6 +766,57 @@ function TvLauncher({
 }
 
 /** Objeto de un escenario con su menú «Asignar a…». Debajo, quién lo tiene ya (por nombre). */
+/** Franja debajo de la escena con las fichas que no están en ella (jugadores que se han ido, PNJ que aún no salen). */
+function OffstageStrip({
+  tokens,
+  selected,
+  onBench,
+  onReturn,
+}: {
+  tokens: DisplayToken[];
+  selected: string | null;
+  onBench: (id: string) => void;
+  onReturn: (id: string) => void;
+}) {
+  const offstage = tokens.filter((t) => !t.visible);
+  const picked = tokens.find((t) => t.id === selected && t.visible) ?? null;
+  return (
+    <div className="mt-1 rounded border border-dashed border-term-line px-2 py-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[9px] tracking-widest text-term-dim">FUERA DE ESCENA · LA TV NO LAS VE</span>
+        {picked && (
+          <button
+            type="button"
+            onClick={() => onBench(picked.id)}
+            className="shrink-0 rounded border border-term-line px-2 py-1 text-[9px] tracking-widest text-term-green"
+          >
+            SACAR {picked.label.toUpperCase()}
+          </button>
+        )}
+      </div>
+      <div className="mt-1.5 flex min-h-[34px] flex-wrap items-center gap-1.5">
+        {offstage.length === 0 ? (
+          <span className="text-[10px] text-term-dim/70">Arrastra aquí una ficha para sacarla de escena.</span>
+        ) : (
+          offstage.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onReturn(t.id)}
+              aria-label={`Volver a escena: ${t.label}`}
+              className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px]"
+              style={{ borderColor: t.color, color: t.color, background: `${t.color}1f` }}
+            >
+              <span className="h-3 w-3 rounded-full border-2" style={{ borderColor: t.color }} />
+              {t.label}
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ZoneItemRow({
   item,
   players,

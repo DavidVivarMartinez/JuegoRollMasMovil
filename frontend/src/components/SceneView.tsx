@@ -26,13 +26,15 @@ interface Props {
   selectedToken?: string | null;
   onSelectToken?: (id: string | null) => void;
   onMoveToken?: (id: string, x: number, y: number, final: boolean) => void;
+  /** la ficha se ha soltado por debajo de la escena: sale de escena y vuelve a (x, y), donde estaba antes de arrastrarla */
+  onBenchToken?: (id: string, x: number, y: number) => void;
   onFogChange?: (fog: DisplayFog, final: boolean) => void;
   /** capa encima de la escena (por ejemplo, la hora junto al REC de los escenarios), según el tamaño pintado */
   hud?: (size: { w: number; h: number }) => ReactNode;
 }
 
 type Drag =
-  | { kind: "token"; id: string; moved: boolean; wasSelected: boolean }
+  | { kind: "token"; id: string; moved: boolean; wasSelected: boolean; fromX: number; fromY: number }
   | { kind: "fog"; value: "0" | "1"; last: [number, number]; fog: DisplayFog };
 
 function clamp01(v: number) {
@@ -64,6 +66,7 @@ export default function SceneView({
   selectedToken = null,
   onSelectToken,
   onMoveToken,
+  onBenchToken,
   onFogChange,
   hud,
 }: Props) {
@@ -121,7 +124,8 @@ export default function SceneView({
     const radius = Math.max(tokenSize * 0.7, 22) / size.w;
     let best: DisplayToken | undefined;
     let bestDist = Infinity;
-    for (const t of tokens) {
+    // las fichas fuera de escena no están en el mapa: no se pueden coger
+    for (const t of tokens.filter((x) => x.visible)) {
       const dist = Math.hypot(t.x - x, ((t.y - y) * size.h) / size.w);
       if (dist <= radius && dist < bestDist) {
         best = t;
@@ -145,7 +149,7 @@ export default function SceneView({
     }
     const hit = tokenAt(x, y);
     if (hit) {
-      drag.current = { kind: "token", id: hit.id, moved: false, wasSelected: hit.id === selectedToken };
+      drag.current = { kind: "token", id: hit.id, moved: false, wasSelected: hit.id === selectedToken, fromX: hit.x, fromY: hit.y };
       onSelectToken?.(hit.id);
       e.currentTarget.setPointerCapture(e.pointerId);
     } else if (selectedToken) {
@@ -175,7 +179,12 @@ export default function SceneView({
     drag.current = null;
     if (!d) return;
     if (d.kind === "token") {
-      if (d.moved) {
+      const rect = boxRef.current!.getBoundingClientRect();
+      const below = (e.clientY - rect.top) / rect.height > 1.02;
+      if (d.moved && below && onBenchToken) {
+        // soltada debajo de la escena, en la franja «fuera de escena»
+        onBenchToken(d.id, d.fromX, d.fromY);
+      } else if (d.moved) {
         const [x, y] = pointFrom(e);
         onMoveToken?.(d.id, x, y, true);
       } else if (d.wasSelected) {
@@ -195,6 +204,7 @@ export default function SceneView({
       {size.w > 0 && (
         <div
           ref={boxRef}
+          data-role="scene"
           className="relative select-none overflow-hidden"
           style={{ width: size.w, height: size.h, touchAction: interactive ? "none" : undefined }}
           onPointerDown={onPointerDown}
@@ -287,6 +297,8 @@ export default function SceneView({
           {/* fichas */}
           {tokens.map((t) => {
             if (variant === "tv" && !tokenVisibleOnTv(t)) return null;
+            // en el móvil del máster, las fichas fuera de escena esperan en su franja, debajo
+            if (variant !== "tv" && !t.visible) return null;
             const selected = interactive && t.id === selectedToken;
             const hidden = interactive && !t.visible;
             const border = Math.max(2, tokenSize * 0.08);
