@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import AccessCodes from "../components/AccessCodes";
 import MasterGuide, { type SendInput } from "../components/MasterGuide";
 import RulesSheet from "../components/RulesSheet";
+import CrtPortrait from "../components/CrtPortrait";
+import { portraitUrl } from "../lib/portraits";
 import { crewLabel } from "../lib/crew";
 import TableControl from "../components/TableControl";
 import BottomNav, { type NavItem } from "../components/BottomNav";
@@ -881,6 +883,9 @@ function PlayerCard({
   return (
     <section className="rounded border border-term-line bg-term-panel p-3">
       <header className="flex items-start justify-between gap-2">
+        {portraitUrl(p.player.characterCode) && (
+          <CrtPortrait src={portraitUrl(p.player.characterCode)!} alt={p.player.characterName ?? p.player.name} className="w-14" />
+        )}
         <div className="min-w-0 flex-1">
           <div className="text-base font-bold">
             {p.player.characterName ?? p.player.name}

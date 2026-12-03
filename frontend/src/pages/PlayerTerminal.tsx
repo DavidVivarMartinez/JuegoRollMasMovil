@@ -7,6 +7,8 @@ import Icon, { type IconName } from "../components/Icon";
 import LockOverlay from "../components/LockOverlay";
 import MessageBubble from "../components/MessageBubble";
 import RulesSheet from "../components/RulesSheet";
+import CrtPortrait from "../components/CrtPortrait";
+import { CREW_FILES, portraitUrl } from "../lib/portraits";
 import StationMap, { MapLegend, SECTOR_TONE } from "../components/StationMap";
 import StatusDot from "../components/StatusDot";
 import { api, ApiError } from "../lib/api";
@@ -428,7 +430,14 @@ export default function PlayerTerminal() {
             {tab === "INVENTORY" && <ItemList items={me?.items ?? []} onUse={(i) => void useItem(i)} />}
             {tab === "FILES" && <FileBrowser files={me?.files ?? []} onToast={showToast} />}
             {tab === "MAP" && <MapView sectors={me?.map ?? []} />}
-            {tab === "BIOMETRICS" && <BioPanel bio={me?.biometrics ?? null} />}
+            {tab === "BIOMETRICS" && (
+              <BioPanel
+                bio={me?.biometrics ?? null}
+                characterCode={me?.player.characterCode ?? null}
+                characterName={me?.player.characterName ?? session.characterName}
+                playerName={me?.player.name ?? session.name}
+              />
+            )}
           </ModuleView>
         )}
       </main>
@@ -682,12 +691,68 @@ function MapView({ sectors }: { sectors: Sector[] }) {
 
 // ---- biometría
 
-function BioPanel({ bio }: { bio: Biometrics | null }) {
-  if (!bio) return <EmptyNote>SIN LECTURA BIOMÉTRICA</EmptyNote>;
+function BioPanel({
+  bio,
+  characterCode,
+  characterName,
+  playerName,
+}: {
+  bio: Biometrics | null;
+  characterCode: string | null;
+  characterName: string | null;
+  playerName: string;
+}) {
+  const [bigPortrait, setBigPortrait] = useState(false);
+  const photo = portraitUrl(characterCode);
+  const file = characterCode ? CREW_FILES[characterCode] : undefined;
+  const identity = photo && (
+    <div>
+      <SectionTitle>IDENTIFICACIÓN DE TRIPULANTE</SectionTitle>
+      <div className={bigPortrait ? "space-y-3" : "flex gap-3"}>
+        <button type="button" onClick={() => setBigPortrait((b) => !b)} aria-label="Ampliar retrato" className="block">
+          <CrtPortrait src={photo} alt={characterName ?? "Retrato"} label="TX-41 · EXP." className={bigPortrait ? "w-full max-w-sm" : "w-28"} />
+        </button>
+        <dl className="min-w-0 space-y-1.5 text-[11px] tracking-widest">
+          <div>
+            <dt className="text-[9px] text-term-dim">NOMBRE</dt>
+            <dd className="truncate font-bold">{(characterName ?? "").toUpperCase()}</dd>
+          </div>
+          {file && (
+            <div>
+              <dt className="text-[9px] text-term-dim">PUESTO</dt>
+              <dd>{file.role}</dd>
+            </div>
+          )}
+          {file && (
+            <div>
+              <dt className="text-[9px] text-term-dim">EDAD</dt>
+              <dd>{file.age}</dd>
+            </div>
+          )}
+          <div>
+            <dt className="text-[9px] text-term-dim">ASIGNACIÓN</dt>
+            <dd>TRANSPORTE TX-41</dd>
+          </div>
+          <div>
+            <dt className="text-[9px] text-term-dim">OPERADOR</dt>
+            <dd className="truncate">{playerName.toUpperCase()}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  );
+  if (!bio)
+    return (
+      <div className="space-y-5">
+        {identity}
+        <EmptyNote>SIN LECTURA BIOMÉTRICA</EmptyNote>
+      </div>
+    );
   const danger = bio.status.startsWith("ERROR");
   const tone = danger ? "text-term-red" : bio.anomaly ? "text-term-amber" : "text-term-green";
   return (
     <div className={`space-y-5 ${bio.anomaly ? "glitch" : ""}`}>
+      {identity}
       <div>
         <div className="flex justify-between text-[10px] tracking-widest text-term-dim">
           <span>CONSTANTES VITALES</span>
