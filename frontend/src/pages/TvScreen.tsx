@@ -126,7 +126,7 @@ export default function TvScreen() {
       {!boot ? (
         <Splash subtitle={failed ? "SIN RESPUESTA DEL SERVIDOR · REINTENTANDO" : "ENLAZANDO CON LA ESTACIÓN"} />
       ) : sceneKey === "NONE" ? (
-        <Splash subtitle="ESTACIÓN EREBUS-ORBITAL · CICLO 4471" />
+        <Splash subtitle="CÁMARAS DE A BORDO EN ESPERA" />
       ) : (
         <div className={`absolute inset-0 p-[1.5vh] ${state?.glitch ? "glitch" : ""}`}>
           <SceneView

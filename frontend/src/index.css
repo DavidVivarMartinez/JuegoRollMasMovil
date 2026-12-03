@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Paleta "terminal de la NEXUS-7" */
+/* Paleta "terminal del TX-41" */
 @theme {
   --color-term-bg: #05080a;
   --color-term-panel: #0b1216;

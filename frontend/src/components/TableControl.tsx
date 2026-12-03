@@ -655,7 +655,7 @@ function TvLauncher({
       return;
     }
     try {
-      win.document.title = "NEXUS-7 · PANTALLA";
+      win.document.title = "TX-41 · PANTALLA";
       win.document.body.style.cssText = "margin:0;background:#000;color:#39ff8a;font:16px monospace;display:flex;align-items:center;justify-content:center;height:100vh";
       win.document.body.textContent = "ENLAZANDO PANTALLA…";
     } catch {

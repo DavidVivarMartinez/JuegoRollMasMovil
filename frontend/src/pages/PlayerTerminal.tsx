@@ -353,7 +353,7 @@ export default function PlayerTerminal() {
       <header className="safe-top shrink-0 border-b border-term-line bg-term-bg">
         <div className="flex items-center gap-3 px-4 py-2.5">
           <div className="min-w-0 flex-1">
-            <div className="text-[10px] tracking-[0.3em] text-term-dim">NEXUS-7 // TERMINAL</div>
+            <div className="text-[10px] tracking-[0.3em] text-term-dim">TX-41 // TERMINAL</div>
             <div className="truncate text-base font-bold leading-tight">
               {(me?.player.characterName ?? session.characterName ?? "TRIPULANTE").toUpperCase()}
               <span className="ml-2 text-xs font-normal text-term-dim">{me?.player.name ?? session.name}</span>
