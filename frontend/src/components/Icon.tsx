@@ -16,7 +16,8 @@ export type IconName =
   | "eye"
   | "eyeOff"
   | "upload"
-  | "rules";
+  | "rules"
+  | "lookup";
 
 const PATHS: Record<IconName, string> = {
   direct: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
@@ -38,6 +39,8 @@ const PATHS: Record<IconName, string> = {
   upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
   // un dado de seis visto de frente
   rules: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01",
+  // un libro abierto: la consulta rápida
+  lookup: "M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z",
 };
 
 export default function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {

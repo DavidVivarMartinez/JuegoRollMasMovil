@@ -254,13 +254,13 @@ export default function MasterGuide({
   return (
     <div className="fixed inset-0 z-30 flex flex-col bg-term-bg text-term-green">
       <header className="safe-top shrink-0 border-b border-term-line">
-        <div className="flex items-center gap-3 px-4 py-2.5">
+        <div className="flex items-center gap-2 px-4 py-2.5">
           <button type="button" onClick={onClose} className="flex h-11 shrink-0 items-center rounded border border-term-line px-3 text-[11px] tracking-widest text-term-dim">
             ← PANEL
           </button>
           <div className="min-w-0 flex-1">
             <div className="text-[10px] tracking-[0.3em] text-term-dim">GUÍA DEL MÁSTER</div>
-            <div className="truncate text-base font-bold leading-tight">
+            <div className="text-base font-bold leading-tight">
               ACTO {act.n} · {act.title.toUpperCase()}
             </div>
           </div>
@@ -268,9 +268,10 @@ export default function MasterGuide({
             type="button"
             onClick={() => setShowRef(true)}
             aria-label="Consulta rápida"
-            className="flex h-11 shrink-0 items-center rounded border border-term-line px-2.5 text-term-dim active:bg-white/10"
+            title="Consulta rápida"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-term-line text-term-dim active:bg-white/10"
           >
-            <span className="text-[10px] tracking-widest">CONSULTA</span>
+            <Icon name="lookup" className="h-5 w-5" />
           </button>
           <button
             type="button"

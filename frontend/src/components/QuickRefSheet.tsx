@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { Chip } from "./ContentManagers";
 import { crewLabel } from "../lib/crew";
 import { REF_CREW, REF_ENDINGS, REF_KEYS, REF_NPCS, REF_WHERE } from "../lib/quickref";
 import type { Item, PlayerOverview, Zone, ZoneItem } from "../lib/types";
@@ -41,9 +40,18 @@ export default function QuickRefSheet({
         </div>
         <div className="flex gap-1.5 overflow-x-auto px-4 pb-2.5">
           {TABS.map((t) => (
-            <Chip key={t} small active={tab === t} onClick={() => setTab(t)}>
-              {t}
-            </Chip>
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              aria-pressed={tab === t}
+              className={`min-h-[36px] shrink-0 rounded border px-2.5 ${
+                tab === t ? "border-term-green bg-term-green/15 text-term-green" : "border-term-line text-term-dim"
+              }`}
+            >
+              {/* el tamaño va en el span: la regla global de los botones pisa el de la clase */}
+              <span className="text-[10px] tracking-widest">{t}</span>
+            </button>
           ))}
         </div>
       </header>
