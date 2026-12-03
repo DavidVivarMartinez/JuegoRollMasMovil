@@ -143,6 +143,11 @@ export default function MasterGuide({
     const key = `ZONE:${zone}`;
     onDisplayChange(ensureScene({ ...display, scene: key, variant }, key, summaries, ZONE_ASPECT), true);
   };
+  const blackoutOn = display?.overlay?.type === "BLACKOUT";
+  const toggleBlackout = () => {
+    if (!display) return;
+    onDisplayChange({ ...display, overlay: { type: blackoutOn ? "NONE" : "BLACKOUT", title: null, text: null } }, true);
+  };
   const fileByCode = (code: string) => files.find((f) => f.code === code) ?? null;
   const missionByCode = (code: string) => missions.find((m) => m.code === code) ?? null;
   const activateMissions = (codes: string[]) => {
@@ -347,6 +352,10 @@ export default function MasterGuide({
                 zoneName={s.zone ? zoneName(s.zone) : ""}
                 onTv={s.zone ? onTv(s.zone, s.variant) : false}
                 onPutTv={() => s.zone && putOnTv(s.zone, s.variant)}
+                isLightOnTv={(v) => !!s.zone && onTv(s.zone, v)}
+                onLight={(v) => s.zone && putOnTv(s.zone, v)}
+                blackoutOn={blackoutOn}
+                onBlackout={toggleBlackout}
                 fileByCode={fileByCode}
                 onUnlock={(f) => onUpdateFile(f.id, { status: "UNLOCKED" })}
                 missionsPending={(s.missions ?? []).some((c) => missionByCode(c)?.status === "HIDDEN")}
@@ -500,6 +509,10 @@ function SceneCard({
   zoneName,
   onTv,
   onPutTv,
+  isLightOnTv,
+  onLight,
+  blackoutOn,
+  onBlackout,
   fileByCode,
   onUnlock,
   missionsPending,
@@ -522,6 +535,10 @@ function SceneCard({
   zoneName: string;
   onTv: boolean;
   onPutTv: () => void;
+  isLightOnTv: (variant: string) => boolean;
+  onLight: (variant: string) => void;
+  blackoutOn: boolean;
+  onBlackout: () => void;
   fileByCode: (code: string) => GameFile | null;
   onUnlock: (f: GameFile) => void;
   missionsPending: boolean;
@@ -561,6 +578,19 @@ function SceneCard({
               <Chip small active={onTv} tone="cyan" onClick={onPutTv}>
                 TV: {zoneName.toUpperCase()}
                 {scene.variant ? ` · ${VARIANT_LABEL[scene.variant] ?? scene.variant}` : ""}
+              </Chip>
+            )}
+            {zone &&
+              zone.variants
+                .filter((v) => v !== (scene.variant ?? "normal"))
+                .map((v) => (
+                  <Chip key={v} small active={isLightOnTv(v)} tone="cyan" onClick={() => onLight(v)}>
+                    LUZ: {VARIANT_LABEL[v] ?? v.toUpperCase()}
+                  </Chip>
+                ))}
+            {scene.blackout && (
+              <Chip small active={blackoutOn} tone="red" onClick={onBlackout}>
+                {blackoutOn ? "QUITAR NEGRO DE LA TV" : "TV EN NEGRO"}
               </Chip>
             )}
             {(scene.docs ?? []).map((code) => {

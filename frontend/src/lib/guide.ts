@@ -26,6 +26,8 @@ export interface GuideScene {
   missions?: string[];
   /** paso del portador (índice en CARRIER_STEPS) que toca aquí */
   carrier?: number;
+  /** la escena tiene un apagón: botón para dejar la TV en negro */
+  blackout?: boolean;
 }
 
 export interface GuideAccelerator {
@@ -164,6 +166,7 @@ export const GUIDE: GuideAct[] = [
         messages: ["PRV-D2", "MTZ-1.08", "MTZ-1.09", "MEM-16"],
         docs: ["DOC-13", "DOC-10"],
         carrier: 0,
+        blackout: true,
       },
     ],
     accelerators: [
@@ -211,6 +214,7 @@ export const GUIDE: GuideAct[] = [
         ],
         messages: ["MTZ-2.05", "MTZ-2.06"],
         carrier: 2,
+        blackout: true,
       },
     ],
     accelerators: [
