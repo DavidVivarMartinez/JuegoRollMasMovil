@@ -360,7 +360,7 @@ export default function PlayerTerminal() {
             <div className="text-[10px] tracking-[0.3em] text-term-dim">TX-41 // TERMINAL</div>
             <div className="truncate text-base font-bold leading-tight">
               {(me?.player.characterName ?? session.characterName ?? "TRIPULANTE").toUpperCase()}
-              <span className="ml-2 text-xs font-normal text-term-dim">{me?.player.name ?? session.name}</span>
+              <span className="ml-2 text-xs font-normal text-term-dim">({me?.player.name ?? session.name})</span>
             </div>
             <div className="flex items-center gap-3 text-[10px] tracking-widest text-term-dim">
               <span>{me ? SESSION_LABEL[me.session.status] : "..."}</span>

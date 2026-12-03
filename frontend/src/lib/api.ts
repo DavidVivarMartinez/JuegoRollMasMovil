@@ -145,6 +145,9 @@ export const api = {
     /** Sin código: el servidor genera uno aleatorio. Devuelve el código en claro (única vez). */
     changeCode: (playerId: string, code?: string) =>
       request<CodeChanged>("POST", `/api/master/players/${playerId}/code`, code ? { code } : {}),
+    /** Nombre del jugador que lleva el personaje (el personaje no cambia). */
+    renamePlayer: (playerId: string, name: string) =>
+      request<{ playerId: string; name: string }>("PATCH", `/api/master/players/${playerId}/name`, { name }),
     setSession: (status: SessionStatus) => request<SessionDto>("PATCH", "/api/master/session", { status }),
     startCountdown: (label: string, seconds: number) =>
       request<SessionDto>("POST", "/api/master/countdown", { label, seconds }),

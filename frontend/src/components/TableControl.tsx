@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { crewLabel } from "../lib/crew";
 import { api, type ItemInput } from "../lib/api";
 import { displayWindowUrl } from "../lib/auth";
 import {
@@ -764,7 +765,7 @@ export function ZoneItemRow({
           </div>
           {item.description && <div className="mt-0.5 text-[11px] leading-snug text-term-green/75">{item.description}</div>}
           {holders.length > 0 && (
-            <div className="mt-1 text-[9px] tracking-widest text-term-amber">LO TIENE: {holders.map((p) => p.name.toUpperCase()).join(", ")}</div>
+            <div className="mt-1 text-[9px] tracking-widest text-term-amber">LO TIENE: {holders.map((p) => crewLabel(p).toUpperCase()).join(", ")}</div>
           )}
         </div>
         <select
@@ -787,7 +788,7 @@ export function ZoneItemRow({
           <option value="">ASIGNAR A…</option>
           {players.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name}
+              {crewLabel(p)}
             </option>
           ))}
         </select>

@@ -15,6 +15,7 @@ import es.eclipse.backend.service.PlayerActionService;
 import es.eclipse.backend.service.PlayerStateService;
 import es.eclipse.backend.web.dto.Dtos.AuditEntryDto;
 import es.eclipse.backend.web.dto.Dtos.CodeChangedDto;
+import es.eclipse.backend.web.dto.Dtos.PlayerRenamedDto;
 import es.eclipse.backend.web.dto.Dtos.FileDto;
 import es.eclipse.backend.web.dto.Dtos.ItemDto;
 import es.eclipse.backend.web.dto.Dtos.MessageDto;
@@ -26,6 +27,7 @@ import es.eclipse.backend.web.dto.Dtos.PlayerStateDto;
 import es.eclipse.backend.web.dto.Dtos.SectorDto;
 import es.eclipse.backend.web.dto.Dtos.SessionDto;
 import es.eclipse.backend.web.dto.Requests.ChangeCodeRequest;
+import es.eclipse.backend.web.dto.Requests.RenamePlayerRequest;
 import es.eclipse.backend.web.dto.Requests.CountdownRequest;
 import es.eclipse.backend.web.dto.Requests.FileRequest;
 import es.eclipse.backend.web.dto.Requests.ItemRequest;
@@ -151,6 +153,14 @@ public class MasterController {
                                      @Valid @RequestBody(required = false) ChangeCodeRequest request) {
         AuthService.CodeChange change = authService.changeCode(me, playerId, request == null ? null : request.code());
         return new CodeChangedDto(change.playerId(), change.name(), change.code());
+    }
+
+    /** Cambia el nombre del jugador que lleva un personaje; el personaje se queda como está. */
+    @PatchMapping("/players/{playerId}/name")
+    public PlayerRenamedDto renamePlayer(@AuthenticationPrincipal EclipsePrincipal me, @PathVariable UUID playerId,
+                                         @Valid @RequestBody RenamePlayerRequest request) {
+        var player = authService.renamePlayer(me, playerId, request.name());
+        return new PlayerRenamedDto(player.getId(), player.getName());
     }
 
     // ---- misiones

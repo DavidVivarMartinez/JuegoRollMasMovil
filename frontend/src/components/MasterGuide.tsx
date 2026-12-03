@@ -17,6 +17,7 @@ import type {
 import { clockElapsedMs, formatClock, useNow, VARIANT_LABEL, ZONE_ASPECT } from "../lib/zones";
 import { Badge, Chip } from "./ContentManagers";
 import { ZoneItemRow } from "./TableControl";
+import { crewLabel } from "../lib/crew";
 
 /** Estado de la guía en este dispositivo: acto, temporizador del acto, retraso acumulado y lo ya hecho. */
 interface GuideState {
@@ -329,7 +330,7 @@ export default function MasterGuide({
             <option value="">ELIGE AL PORTADOR (UNO DE LOS VETERANOS)</option>
             {players.map((p) => (
               <option key={p.player.id} value={p.player.id}>
-                {p.player.name} · {p.player.characterName ?? "?"}
+                {crewLabel(p.player)}
               </option>
             ))}
           </select>
@@ -777,7 +778,7 @@ function Composer({
               <option value="">(SIN RELLENAR)</option>
               {players.map((p) => (
                 <option key={p.player.id} value={p.player.id}>
-                  {p.player.characterName ?? p.player.name}
+                  {crewLabel(p.player)}
                 </option>
               ))}
             </select>
@@ -793,7 +794,7 @@ function Composer({
             <option value="">TODOS</option>
             {players.map((p) => (
               <option key={p.player.id} value={p.player.id}>
-                {p.player.name} · {p.player.characterName ?? "?"}
+                {crewLabel(p.player)}
               </option>
             ))}
           </select>

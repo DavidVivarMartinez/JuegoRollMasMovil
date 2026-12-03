@@ -52,6 +52,37 @@ class GameResetEndpointTests {
         assertTrue(me.contains("\"code\":\"CONDUCTO4\",\"name\":null"), me);
     }
 
+    @Test
+    void elMasterCambiaElNombreDelJugadorYSeConservaAlReiniciar() throws Exception {
+        Resp masterJoin = call("POST", "/api/session/join", null, "{\"code\":\"ECLIPSE-MASTER\"}");
+        String master = field(masterJoin.body(), "token");
+        String masterId = field(masterJoin.body(), "playerId");
+        Resp carlos = call("POST", "/api/session/join", null, "{\"code\":\"SEG-0917\"}");
+        assertEquals(200, carlos.status(), carlos.body());
+        String carlosToken = field(carlos.body(), "token");
+        String carlosId = field(carlos.body(), "playerId");
+
+        Resp renamed = call("PATCH", "/api/master/players/" + carlosId + "/name", master, "{\"name\":\"  Pablo   García \"}");
+        assertEquals(200, renamed.status(), renamed.body());
+        assertTrue(renamed.body().contains("\"name\":\"Pablo García\""), renamed.body());
+        String me = call("GET", "/api/player/me", carlosToken, null).body();
+        assertTrue(me.contains("\"name\":\"Pablo García\""), me);
+
+        assertEquals(403, call("PATCH", "/api/master/players/" + carlosId + "/name", carlosToken, "{\"name\":\"Yo\"}").status());
+        assertEquals(400, call("PATCH", "/api/master/players/" + carlosId + "/name", master, "{\"name\":\" \"}").status());
+        assertEquals(409, call("PATCH", "/api/master/players/" + masterId + "/name", master, "{\"name\":\"Otro\"}").status());
+
+        assertEquals(204, call("POST", "/api/master/session/reset", master, null).status());
+        me = call("GET", "/api/player/me", carlosToken, null).body();
+        assertTrue(me.contains("\"name\":\"Pablo García\""), "el reinicio no toca el nombre del jugador: " + me);
+    }
+
+    private static String field(String json, String name) {
+        Matcher m = Pattern.compile("\"" + name + "\"\\s*:\\s*\"([^\"]*)\"").matcher(json);
+        assertTrue(m.find(), "Falta " + name + " en " + json);
+        return m.group(1);
+    }
+
     private String token(String code) throws Exception {
         Resp r = call("POST", "/api/session/join", null, "{\"code\":\"" + code + "\"}");
         assertEquals(200, r.status(), r.body());

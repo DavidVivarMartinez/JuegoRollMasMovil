@@ -2,6 +2,7 @@ package es.eclipse.backend.service;
 
 import es.eclipse.backend.domain.GameSession;
 import es.eclipse.backend.domain.Player;
+import es.eclipse.backend.domain.Role;
 import es.eclipse.backend.repository.GameSessionRepository;
 import es.eclipse.backend.repository.PlayerRepository;
 import es.eclipse.backend.security.EclipsePrincipal;
@@ -99,6 +100,24 @@ public class AuthService {
         // nunca se guarda el código en claro, tampoco en la auditoría
         audit.log(master.sessionId(), master.playerId(), master.name(), "ACCESS_CODE_CHANGE", player.getName(), null);
         return new CodeChange(player.getId(), player.getName(), display);
+    }
+
+    /** Cambia el nombre del jugador (no el del personaje). Solo para jugadores: máster y TV no se renombran. */
+    @Transactional
+    public Player renamePlayer(EclipsePrincipal master, UUID playerId, String requestedName) {
+        Player player = players.findByIdAndSessionId(playerId, master.sessionId())
+                .orElseThrow(() -> new NotFoundException("Participante no encontrado"));
+        if (player.getRole() != Role.PLAYER) {
+            throw new ActionRejectedException("Solo se puede cambiar el nombre de los jugadores");
+        }
+        String name = requestedName == null ? "" : requestedName.trim().replaceAll("\\s+", " ");
+        if (name.isEmpty() || name.length() > 40) {
+            throw new ActionRejectedException("El nombre debe tener entre 1 y 40 caracteres");
+        }
+        String before = player.getName();
+        player.renamePlayer(name);
+        audit.log(master.sessionId(), master.playerId(), master.name(), "PLAYER_RENAME", before, name);
+        return player;
     }
 
     private String generateUnique(Player player) {
