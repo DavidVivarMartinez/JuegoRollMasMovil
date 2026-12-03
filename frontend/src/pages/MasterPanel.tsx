@@ -898,7 +898,7 @@ function PlayerCard({
                 setDraftName(p.player.name);
                 setEditingName(true);
               }}
-              className="mt-0.5 text-[10px] tracking-widest text-term-dim underline decoration-dotted underline-offset-2"
+              className="mt-0.5 block text-left text-[9px] tracking-wider text-term-dim underline decoration-dotted underline-offset-2"
             >
               CAMBIAR NOMBRE DEL JUGADOR
             </button>
