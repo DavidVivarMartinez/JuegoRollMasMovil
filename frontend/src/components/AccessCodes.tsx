@@ -65,8 +65,8 @@ export default function AccessCodes({
           <li key={c.playerId} className="rounded border border-term-line/70 p-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="truncate text-sm font-bold">{c.role === "MASTER" ? "MÁSTER" : c.role === "DISPLAY" ? "PANTALLA TV" : c.name}</div>
-                <div className="text-[10px] tracking-widest text-term-dim">{c.role === "MASTER" ? "PANEL DE CONTROL" : c.role === "DISPLAY" ? "PANTALLA DE MESA" : c.characterName?.toUpperCase()}</div>
+                <div className="truncate text-sm font-bold">{c.role === "MASTER" ? "MÁSTER" : c.role === "DISPLAY" ? "PANTALLA TV" : c.characterName ? `${c.characterName} (${c.name})` : c.name}</div>
+                <div className="text-[10px] tracking-widest text-term-dim">{c.role === "MASTER" ? "PANEL DE CONTROL" : c.role === "DISPLAY" ? "PANTALLA DE MESA" : "JUGADOR"}</div>
               </div>
               {c.defaultCode ? <Badge tone="red">EJEMPLO</Badge> : <Badge tone="green">PROPIO</Badge>}
             </div>

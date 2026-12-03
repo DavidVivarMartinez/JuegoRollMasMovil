@@ -89,4 +89,6 @@ public final class Requests {
 
     /** Código vacío o nulo = generar uno aleatorio. */
     public record ChangeCodeRequest(@Size(max = 40) String code) {}
+
+    public record RenamePlayerRequest(@NotBlank @Size(max = 40) String name) {}
 }

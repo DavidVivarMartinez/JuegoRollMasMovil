@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { crewLabel } from "../lib/crew";
 import { api, type ItemInput } from "../lib/api";
 import { displayWindowUrl } from "../lib/auth";
 import {
@@ -220,7 +221,7 @@ export default function TableControl({
             REPOSO
           </Chip>
           <Chip small active={sceneKey === "STATION"} onClick={() => goScene("STATION")}>
-            PLANO ESTACIÓN
+            PLANO DEL TX-41
           </Chip>
           {maps.map((m) => (
             <Chip key={m.id} small active={sceneKey === `MAP:${m.id}`} onClick={() => goScene(`MAP:${m.id}`)}>
@@ -561,7 +562,7 @@ export default function TableControl({
       )}
 
       <p className="pb-4 text-[10px] leading-relaxed text-term-faint">
-        En el ordenador de la tele abre la web y entra con el código de la PANTALLA (ESTACIÓN → CÓDIGOS DE ACCESO).
+        En el ordenador de la tele abre la web y entra con el código de la PANTALLA (NAVE → CÓDIGOS DE ACCESO).
         Pulsa PANTALLA COMPLETA y no hace falta tocar nada más.
       </p>
     </Layer>
@@ -764,7 +765,7 @@ export function ZoneItemRow({
           </div>
           {item.description && <div className="mt-0.5 text-[11px] leading-snug text-term-green/75">{item.description}</div>}
           {holders.length > 0 && (
-            <div className="mt-1 text-[9px] tracking-widest text-term-amber">LO TIENE: {holders.map((p) => p.name.toUpperCase()).join(", ")}</div>
+            <div className="mt-1 text-[9px] tracking-widest text-term-amber">LO TIENE: {holders.map((p) => crewLabel(p).toUpperCase()).join(", ")}</div>
           )}
         </div>
         <select
@@ -787,7 +788,7 @@ export function ZoneItemRow({
           <option value="">ASIGNAR A…</option>
           {players.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name}
+              {crewLabel(p)}
             </option>
           ))}
         </select>

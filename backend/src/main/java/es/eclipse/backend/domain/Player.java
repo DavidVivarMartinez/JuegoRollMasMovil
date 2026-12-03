@@ -96,6 +96,11 @@ public class Player {
     public void renameCharacter(String characterName) {
         this.characterName = characterName;
     }
+
+    /** El máster pone el nombre real de quien lleva el personaje. */
+    public void renamePlayer(String name) {
+        this.name = name;
+    }
     public String getCharacterCode() { return characterCode; }
     public String getAccessCodeHash() { return accessCodeHash; }
     public String getTokenHash() { return tokenHash; }

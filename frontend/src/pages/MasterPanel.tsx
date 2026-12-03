@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate } from "react-router-dom";
 import AccessCodes from "../components/AccessCodes";
 import MasterGuide, { type SendInput } from "../components/MasterGuide";
+import { crewLabel } from "../lib/crew";
 import TableControl from "../components/TableControl";
 import BottomNav, { type NavItem } from "../components/BottomNav";
 import { Badge, Chip, Field, FileManager, ItemManager, MissionManager } from "../components/ContentManagers";
@@ -78,7 +79,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "guide", label: "GUÍA", icon: "missions" },
   { key: "crew", label: "TRIPULACIÓN", icon: "crew" },
   { key: "send", label: "TRANSMITIR", icon: "send" },
-  { key: "station", label: "ESTACIÓN", icon: "map" },
+  { key: "station", label: "NAVE", icon: "map" },
   { key: "log", label: "REGISTRO", icon: "log" },
   { key: "table", label: "MESA", icon: "tv" },
 ];
@@ -229,6 +230,9 @@ export default function MasterPanel() {
   const onEvent = useCallback(
     (_destination: string, event: ServerEvent) => {
       switch (event.type) {
+        case "RESET":
+          window.location.reload();
+          return;
         case "MESSAGE":
           addItem(messageItem(event.payload as Message));
           break;
@@ -300,7 +304,10 @@ export default function MasterPanel() {
   const status = useRealtime({ token, destinations, onEvent, onConnected: resync, onAuthError });
 
   const players = overview?.players ?? [];
-  const nameOf = (id: string | null) => players.find((p) => p.player.id === id)?.player.name ?? "?";
+  const nameOf = (id: string | null) => {
+    const p = players.find((x) => x.player.id === id)?.player;
+    return p ? crewLabel(p) : "?";
+  };
   const playerSummaries = useMemo(() => (overview?.players ?? []).map((p) => p.player), [overview?.players]);
   const tvId = overview?.accessCodes?.find((c) => c.role === "DISPLAY")?.playerId;
   const tvOnline = !!tvId && online.has(tvId);
@@ -416,9 +423,15 @@ export default function MasterPanel() {
       patchPlayer(playerId, (p) => ({ ...p, state }));
     }).catch(() => undefined);
 
+  const renamePlayer = (playerId: string, name: string) =>
+    guard(async () => {
+      const r = await api.master.renamePlayer(playerId, name);
+      patchPlayer(playerId, (p) => ({ ...p, player: { ...p.player, name: r.name } }));
+    }, "NOMBRE CAMBIADO").catch(() => undefined);
+
   const revoke = (p: PlayerOverview) => {
-    if (!window.confirm(`¿Expulsar el dispositivo de ${p.player.name}? Tendrá que volver a introducir su código.`)) return;
-    void guard(() => api.master.revoke(p.player.id), `${p.player.name.toUpperCase()} EXPULSADO`).catch(() => undefined);
+    if (!window.confirm(`¿Expulsar el dispositivo de ${crewLabel(p.player)}? Tendrá que volver a introducir su código.`)) return;
+    void guard(() => api.master.revoke(p.player.id), `${crewLabel(p.player).toUpperCase()} EXPULSADO`).catch(() => undefined);
   };
 
   const setSessionStatus = (s: SessionStatus) =>
@@ -595,6 +608,7 @@ export default function MasterPanel() {
               onModule={(module, patch) => void setModule(p.player.id, module, patch)}
               onState={(patch) => void setState(p.player.id, patch)}
               onRevoke={() => revoke(p)}
+              onRename={(name) => void renamePlayer(p.player.id, name)}
             />
           ))}
         </section>
@@ -610,7 +624,7 @@ export default function MasterPanel() {
                 </Chip>
                 {players.map((p) => (
                   <Chip key={p.player.id} active={compose.recipientId === p.player.id} onClick={() => setCompose((c) => ({ ...c, recipientId: p.player.id }))}>
-                    {p.player.name.toUpperCase()}
+                    {crewLabel(p.player).toUpperCase()}
                   </Chip>
                 ))}
               </div>
@@ -670,7 +684,7 @@ export default function MasterPanel() {
 
         {/* Estación */}
         <section className={`${panel("station")} gap-4 lg:overflow-y-auto`}>
-          <div className="text-[10px] tracking-[0.3em] text-term-dim">ESTACIÓN</div>
+          <div className="text-[10px] tracking-[0.3em] text-term-dim">NAVE</div>
           <CountdownControl session={overview?.session ?? null} offsetMs={clockOffset} onChange={applySession} onError={showError} />
           <MapEditor sectors={overview?.map ?? []} onUpdate={updateSector} />
           <div>
@@ -678,7 +692,7 @@ export default function MasterPanel() {
             <MissionManager missions={overview?.missions ?? []} scopePlayerId={null} onCreate={createMission} onUpdate={updateMission} onDelete={deleteMission} />
           </div>
           <div>
-            <SubTitle>ARCHIVOS DE LA ESTACIÓN</SubTitle>
+            <SubTitle>ARCHIVOS COMPARTIDOS</SubTitle>
             <FileManager files={overview?.files ?? []} scopePlayerId={null} onCreate={createFile} onUpdate={updateFile} onDelete={deleteFile} />
           </div>
           {/* Solo si el backend ya gestiona códigos (una versión anterior no envía accessCodes) */}
@@ -744,6 +758,16 @@ export default function MasterPanel() {
           onUpdateFile={(id, patch) => void updateFile(id, patch)}
           onUpdateMission={(id, patch) => void updateMission(id, patch)}
           onSend={sendFromGuide}
+          onResetSession={async () => {
+            try {
+              await api.master.resetSession();
+              showNotice("PARTIDA REINICIADA");
+              return true;
+            } catch (e) {
+              showError(e);
+              return false;
+            }
+          }}
           onClose={() => setView("crew")}
         />
       )}
@@ -819,6 +843,7 @@ function PlayerCard({
   onModule,
   onState,
   onRevoke,
+  onRename,
 }: {
   p: PlayerOverview;
   counts: { missions: number; items: number; files: number };
@@ -827,13 +852,57 @@ function PlayerCard({
   onModule: (module: GameModule, patch: { locked: boolean; visible: boolean }) => void;
   onState: (patch: { health?: number; infection?: number; fakeBiometrics?: boolean }) => void;
   onRevoke: () => void;
+  onRename: (name: string) => void;
 }) {
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState(p.player.name);
+  const saveName = () => {
+    const name = draftName.trim();
+    if (name && name !== p.player.name) onRename(name);
+    setEditingName(false);
+  };
   return (
     <section className="rounded border border-term-line bg-term-panel p-3">
       <header className="flex items-start justify-between gap-2">
-        <div>
-          <div className="text-base font-bold">{p.player.name}</div>
-          <div className="text-[10px] tracking-widest text-term-dim">{p.player.characterName?.toUpperCase()}</div>
+        <div className="min-w-0 flex-1">
+          <div className="text-base font-bold">
+            {p.player.characterName ?? p.player.name}
+            {p.player.characterName && <span className="ml-1.5 text-sm font-normal text-term-green/70">({p.player.name})</span>}
+          </div>
+          {editingName ? (
+            <div className="mt-1.5 flex gap-1.5">
+              <input
+                value={draftName}
+                autoFocus
+                maxLength={40}
+                onChange={(e) => setDraftName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") saveName();
+                  if (e.key === "Escape") setEditingName(false);
+                }}
+                aria-label="Nombre del jugador"
+                placeholder="NOMBRE DEL JUGADOR"
+                className="h-9 min-w-0 flex-1 rounded border border-term-line bg-term-bg px-2 text-sm text-term-green placeholder:text-term-faint"
+              />
+              <button type="button" onClick={saveName} disabled={!draftName.trim()} className="rounded border border-term-green/70 px-2 text-[10px] tracking-widest disabled:opacity-40">
+                GUARDAR
+              </button>
+              <button type="button" onClick={() => setEditingName(false)} className="rounded border border-term-line px-2 text-[10px] text-term-dim" aria-label="Cancelar">
+                ✕
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setDraftName(p.player.name);
+                setEditingName(true);
+              }}
+              className="mt-0.5 block text-left text-[9px] tracking-wider text-term-dim underline decoration-dotted underline-offset-2"
+            >
+              CAMBIAR NOMBRE DEL JUGADOR
+            </button>
+          )}
         </div>
         <span className={`mt-1 inline-flex items-center gap-1 text-[10px] tracking-widest ${p.connected ? "text-term-green" : "text-term-red"}`}>
           <span className={`h-2 w-2 rounded-full ${p.connected ? "bg-term-green shadow-[0_0_6px_var(--color-term-green)]" : "bg-term-red"}`} />
@@ -973,8 +1042,8 @@ function PlayerSheet({
         <header className="safe-top shrink-0 border-b border-term-line">
           <div className="flex items-center gap-3 px-4 py-2.5">
             <div className="min-w-0 flex-1">
-              <div className="text-[10px] tracking-[0.3em] text-term-dim">FICHA · {p.player.characterName?.toUpperCase()}</div>
-              <div className="truncate text-base font-bold">{p.player.name}</div>
+              <div className="text-[10px] tracking-[0.3em] text-term-dim">FICHA</div>
+              <div className="truncate text-base font-bold">{crewLabel(p.player)}</div>
             </div>
             <button type="button" onClick={onClose} className="flex h-11 min-w-11 items-center justify-center rounded border border-term-line px-3 text-[11px] tracking-widest text-term-dim">
               CERRAR
@@ -1021,7 +1090,7 @@ function MapEditor({ sectors, onUpdate }: { sectors: Sector[]; onUpdate: (code: 
   }, [sector?.code, sector?.note]);
   return (
     <div className="space-y-3 rounded border border-term-line bg-term-panel p-3">
-      <SubTitle>PLANO DE LA ESTACIÓN</SubTitle>
+      <SubTitle>PLANO DEL TX-41</SubTitle>
       <StationMap sectors={sectors} selected={selected} onSelect={(code) => setSelected(code === selected ? null : code)} />
       <MapLegend />
       {sector ? (

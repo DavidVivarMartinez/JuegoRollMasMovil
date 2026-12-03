@@ -48,6 +48,10 @@ export default function TvScreen() {
   }, [resync]);
 
   const onEvent = useCallback((_destination: string, event: ServerEvent) => {
+    if (event.type === "RESET") {
+      window.location.reload();
+      return;
+    }
     setBoot((prev) => {
       if (!prev) return prev;
       switch (event.type) {
@@ -124,7 +128,7 @@ export default function TvScreen() {
       onDoubleClick={toggleFullscreen}
     >
       {!boot ? (
-        <Splash subtitle={failed ? "SIN RESPUESTA DEL SERVIDOR · REINTENTANDO" : "ENLAZANDO CON LA ESTACIÓN"} />
+        <Splash subtitle={failed ? "SIN RESPUESTA DEL SERVIDOR · REINTENTANDO" : "ENLAZANDO CON LA NAVE"} />
       ) : sceneKey === "NONE" ? (
         <Splash subtitle="CÁMARAS DE A BORDO EN ESPERA" />
       ) : (

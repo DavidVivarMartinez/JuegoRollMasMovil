@@ -149,6 +149,10 @@ export default function PlayerTerminal() {
   const onEvent = useCallback(
     (_destination: string, event: ServerEvent) => {
       switch (event.type) {
+        case "RESET":
+          // el máster ha reiniciado la partida: se vuelve a cargar todo desde cero
+          window.location.reload();
+          return;
         case "MESSAGE": {
           const msg = event.payload as Message;
           setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
@@ -356,7 +360,7 @@ export default function PlayerTerminal() {
             <div className="text-[10px] tracking-[0.3em] text-term-dim">TX-41 // TERMINAL</div>
             <div className="truncate text-base font-bold leading-tight">
               {(me?.player.characterName ?? session.characterName ?? "TRIPULANTE").toUpperCase()}
-              <span className="ml-2 text-xs font-normal text-term-dim">{me?.player.name ?? session.name}</span>
+              <span className="ml-2 text-xs font-normal text-term-dim">({me?.player.name ?? session.name})</span>
             </div>
             <div className="flex items-center gap-3 text-[10px] tracking-widest text-term-dim">
               <span>{me ? SESSION_LABEL[me.session.status] : "..."}</span>
@@ -643,7 +647,7 @@ function MapView({ sectors }: { sectors: Sector[] }) {
   if (sectors.length === 0) return <EmptyNote>SIN DATOS CARTOGRÁFICOS</EmptyNote>;
   return (
     <div className="space-y-3">
-      <SectionTitle>ESTACIÓN EREBUS-ORBITAL · PLANO</SectionTitle>
+      <SectionTitle>TRANSPORTE TX-41 · PLANO</SectionTitle>
       <div className="rounded border border-term-line bg-term-panel p-2">
         <StationMap sectors={sectors} selected={selected} onSelect={(code) => setSelected(code === selected ? null : code)} />
       </div>

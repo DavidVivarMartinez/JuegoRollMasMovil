@@ -13,4 +13,6 @@ public interface MapSectorRepository extends JpaRepository<MapSector, Long> {
     Optional<MapSector> findBySessionIdAndCode(UUID sessionId, String code);
 
     long countBySessionId(UUID sessionId);
+
+    void deleteBySessionId(UUID sessionId);
 }

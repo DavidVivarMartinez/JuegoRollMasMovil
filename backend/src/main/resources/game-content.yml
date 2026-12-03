@@ -248,75 +248,87 @@ game:
 
         Aire para cuatro personas durante seis días. Baliza de largo alcance, sin conexión a la red de la Compañía. Para emitir: introducir la llave, girarla y mantener pulsado el botón rojo cinco segundos.
 
+  # Plano del transporte TX-41 por cubiertas (A arriba, C abajo). x, y en % del plano; links separados por comas.
+  # El conducto 4 recorre las tres cubiertas y empieza desconocido: los jugadores lo descubren en el acto 3.
   sectors:
-    - code: HANGAR
-      name: Hangar de atraque
-      status: OPEN
-      x: 10
-      y: 50
-      links: CORREDOR_A
-      note: Vuestro transporte sigue acoplado. Luces de emergencia activas.
-    - code: CORREDOR_A
-      name: Corredor principal
+    - code: CRIOSUENO
+      name: Criosueño
       status: OPEN
       x: 30
-      y: 50
-      links: PUENTE,ENFERMERIA,ALMACEN,SECTOR_17
-      note: Marcas de arrastre en el suelo en dirección al sector 17.
-    - code: PUENTE
-      name: Puente de mando
-      status: UNKNOWN
+      y: 20
+      links: COCINA
+    - code: COCINA
+      name: Cocina y comedor
+      status: OPEN
       x: 50
       y: 20
-      links: LAB
+      links: PUENTE,PASILLO_B
+    - code: PUENTE
+      name: Puente
+      status: OPEN
+      x: 70
+      y: 20
+      links: NUCLEO
+    - code: NUCLEO
+      name: Núcleo de MATRIZ
+      status: OPEN
+      x: 90
+      y: 20
     - code: ENFERMERIA
       name: Enfermería
-      status: UNKNOWN
+      status: OPEN
+      x: 30
+      y: 50
+      links: PASILLO_B
+    - code: PASILLO_B
+      name: Pasillo B
+      status: OPEN
       x: 50
       y: 50
-      links: LAB
-    - code: ALMACEN
-      name: Almacén
-      status: UNKNOWN
-      x: 50
-      y: 80
-      links: REACTOR
-    - code: SECTOR_17
-      name: Sector 17
-      status: LOCKED
+      links: TALLER,BODEGA1
+      note: La escalera une las tres cubiertas. A media cubierta hay una compuerta estanca.
+    - code: TALLER
+      name: Taller
+      status: OPEN
+      x: 70
+      y: 50
+      links: ESCLUSA
+    - code: ESCLUSA
+      name: Esclusa
+      status: OPEN
+      x: 90
+      y: 50
+      note: Trajes EVA y acoplamiento exterior.
+    - code: BODEGA2
+      name: Bodega 2
+      status: OPEN
       x: 30
       y: 80
-      links: MINAS
-      note: Compuerta sellada. Requiere código o autorización de seguridad.
-    - code: LAB
-      name: Laboratorio central
-      status: LOCKED
-      x: 70
-      y: 35
-      links: NEXUS7
-      note: Cierre de contención activo.
-    - code: REACTOR
-      name: Núcleo del reactor
-      status: UNKNOWN
+      links: BODEGA1
+    - code: BODEGA1
+      name: Bodega 1
+      status: OPEN
+      x: 50
+      y: 80
+      links: MAQUINAS
+    - code: MAQUINAS
+      name: Sala de máquinas
+      status: OPEN
       x: 70
       y: 80
-      links: EVAC
-    - code: MINAS
-      name: Acceso a las minas
+      links: HANGAR
+    - code: HANGAR
+      name: Hangar
+      status: OPEN
+      x: 90
+      y: 80
+      note: Lanzadera de descenso.
+    - code: CONDUCTO4
+      name: Conducto 4
       status: UNKNOWN
       x: 10
-      y: 80
-    - code: NEXUS7
-      name: Atraque de la NEXUS-7
-      status: UNKNOWN
-      x: 90
-      y: 35
-    - code: EVAC
-      name: Nave de evacuación
-      status: UNKNOWN
-      x: 90
-      y: 80
-
+      y: 50
+      links: CRIOSUENO,ENFERMERIA,BODEGA2
   characters:
     ENGINEER:
       missions:

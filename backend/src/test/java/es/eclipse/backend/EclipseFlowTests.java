@@ -228,8 +228,8 @@ class EclipseFlowTests {
         assertFalse(anaMe.contains("\"code\":\"DOC-12\""), "un archivo oculto no viaja al jugador");
         assertTrue(anaMe.contains("\"code\":\"DOC-01\""), anaMe);
 
-        assertTrue(anaMe.contains("\"code\":\"HANGAR\",\"name\":\"Hangar de atraque\""), anaMe);
-        assertTrue(anaMe.contains("\"code\":\"EVAC\",\"name\":null"), "los sectores desconocidos llegan sin nombre");
+        assertTrue(anaMe.contains("\"code\":\"HANGAR\",\"name\":\"Hangar\""), anaMe);
+        assertTrue(anaMe.contains("\"code\":\"CONDUCTO4\",\"name\":null"), "los sectores desconocidos llegan sin nombre");
     }
 
     @Test
@@ -281,7 +281,7 @@ class EclipseFlowTests {
         Resp sector = call("PATCH", "/api/master/map/PUENTE", master.token(), "{\"status\":\"OPEN\",\"note\":\"Compuerta abierta\"}");
         assertEquals(200, sector.status(), sector.body());
         String me = call("GET", "/api/player/me", david.token(), null).body();
-        assertTrue(me.contains("\"code\":\"PUENTE\",\"name\":\"Puente de mando\",\"status\":\"OPEN\""), me);
+        assertTrue(me.contains("\"code\":\"PUENTE\",\"name\":\"Puente\",\"status\":\"OPEN\""), me);
 
         Resp countdown = call("POST", "/api/master/countdown", master.token(), "{\"label\":\"DESACOPLE\",\"seconds\":180}");
         assertEquals(200, countdown.status(), countdown.body());
@@ -338,7 +338,7 @@ class EclipseFlowTests {
         assertEquals(200, boot.status(), boot.body());
         assertTrue(boot.body().contains("\"scene\":\"STATION\""), boot.body());
         assertTrue(boot.body().contains("\"id\":\"p-"), "fichas de los jugadores por defecto: " + boot.body());
-        assertTrue(boot.body().contains("\"code\":\"EVAC\",\"name\":null"), "la TV ve el plano como los jugadores");
+        assertTrue(boot.body().contains("\"code\":\"CONDUCTO4\",\"name\":null"), "la TV ve el plano como los jugadores");
 
         // la TV solo lee; los jugadores no ven la mesa
         assertEquals(403, call("GET", "/api/player/me", tv, null).status());

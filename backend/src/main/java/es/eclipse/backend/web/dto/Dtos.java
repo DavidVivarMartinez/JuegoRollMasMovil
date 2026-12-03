@@ -191,6 +191,8 @@ public final class Dtos {
     /** Código recién cambiado: es la única vez que se devuelve en claro. */
     public record CodeChangedDto(UUID playerId, String name, String code) {}
 
+    public record PlayerRenamedDto(UUID playerId, String name) {}
+
     /** Vista completa del máster: jugadores más todo el contenido de la partida (las listas incluyen a quién pertenece). */
     public record OverviewDto(SessionDto session, List<PlayerOverviewDto> players, List<MissionDto> missions,
                               List<ItemDto> items, List<FileDto> files, List<SectorDto> map,
