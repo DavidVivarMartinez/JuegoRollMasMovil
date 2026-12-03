@@ -638,14 +638,14 @@ function Composer({
     msg.to === "ALL" || msg.to === "ANY" ? "" : msg.to === "CARRIER" ? carrierId ?? "" : byCode(msg.to);
   const needsSurname = /\[apellido\]/i.test(msg.text);
   const [recipient, setRecipient] = useState(defaultRecipient);
+  const surnameFor = (id: string) => surnameOf(players.find((p) => p.player.id === id)?.player.characterName);
   const [surnameOfId, setSurnameOfId] = useState(msg.code === "MTZ-4.04" ? carrierId ?? "" : defaultRecipient);
-  const surname = surnameOf(players.find((p) => p.player.id === surnameOfId)?.player.characterName);
-  const [text, setText] = useState(() => fillSurname(msg.text, surname));
+  const [text, setText] = useState(() => fillSurname(msg.text, surnameFor(surnameOfId)));
   const [sending, setSending] = useState(false);
-
-  useEffect(() => {
-    if (needsSurname) setText(fillSurname(msg.text, surname));
-  }, [needsSurname, msg.text, surname]);
+  const pickSurname = (id: string) => {
+    setSurnameOfId(id);
+    setText(fillSurname(msg.text, surnameFor(id)));
+  };
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 lg:items-center" onClick={onClose}>
@@ -673,7 +673,7 @@ function Composer({
             APELLIDO DE
             <select
               value={surnameOfId}
-              onChange={(e) => setSurnameOfId(e.target.value)}
+              onChange={(e) => pickSurname(e.target.value)}
               className="mt-1 min-h-[38px] w-full rounded border border-term-line bg-term-bg px-2 text-[12px] text-term-green"
             >
               <option value="">(SIN RELLENAR)</option>
