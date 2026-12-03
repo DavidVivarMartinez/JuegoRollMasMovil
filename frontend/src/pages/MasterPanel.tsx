@@ -144,6 +144,7 @@ export default function MasterPanel() {
   const [view, setView] = useState<View>("crew");
   const [showRules, setShowRules] = useState(false);
   const [showRef, setShowRef] = useState(false);
+  const [reloading, setReloading] = useState(false);
   const viewRef = useRef<View>("crew");
   viewRef.current = view;
   const [unseenLog, setUnseenLog] = useState(0);
@@ -204,8 +205,10 @@ export default function MasterPanel() {
       setClockOffset(Date.parse(ov.serverTime) - Date.now());
       setFeed(sortFeed([...msgs.map(messageItem), ...msgs.filter((m) => m.readAt).map(readItem), ...acts.map(actionItem)]));
       setError(null);
+      return true;
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 401)) showError(e);
+      return false;
     }
   }, [showError]);
 
@@ -581,11 +584,22 @@ export default function MasterPanel() {
           </button>
           <button
             type="button"
-            onClick={() => void resync()}
+            onClick={() => {
+              // solo vuelve a pedir los datos al servidor (no reinicia nada): que se note que ha hecho algo
+              if (reloading) return;
+              setReloading(true);
+              void resync().then((ok) => {
+                setReloading(false);
+                if (ok) showNotice("DATOS RECARGADOS DEL SERVIDOR");
+              });
+            }}
             aria-label="Recargar"
+            title="Recargar datos del servidor (no reinicia la partida)"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-term-line text-term-dim active:bg-white/10"
           >
-            <Icon name="refresh" className="h-5 w-5" />
+            <span className={reloading ? "animate-spin" : ""}>
+              <Icon name="refresh" className="h-5 w-5" />
+            </span>
           </button>
           <button
             type="button"
