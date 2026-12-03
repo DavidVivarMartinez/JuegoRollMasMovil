@@ -69,9 +69,9 @@ export default function JoinPage() {
   return (
     <div className="scanlines safe-top safe-bottom flex min-h-full flex-col items-center justify-center overflow-y-auto bg-term-bg px-4 py-10 text-term-green">
       <div className="w-full max-w-sm">
-        <div className="text-[10px] tracking-[0.4em] text-term-dim">CORPORACIÓN · ESTACIÓN ORBITAL EREBUS</div>
+        <div className="text-[10px] tracking-[0.4em] text-term-dim">COMPAÑÍA ESTIGIA · TRANSPORTE TX-41</div>
         <h1 className="mt-2 text-2xl font-bold tracking-widest">
-          NEXUS-7 <span className="text-term-dim">//</span> TERMINAL
+          TX-41 <span className="text-term-dim">//</span> TERMINAL
         </h1>
         <p className="mt-4 text-xs leading-relaxed text-term-dim">
           Introduce tu código de identificación personal para enlazar este dispositivo con el sistema de la nave.

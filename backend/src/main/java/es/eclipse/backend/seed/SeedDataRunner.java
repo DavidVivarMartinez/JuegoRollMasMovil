@@ -7,8 +7,11 @@ import es.eclipse.backend.domain.ModuleState;
 import es.eclipse.backend.domain.Player;
 import es.eclipse.backend.domain.PlayerState;
 import es.eclipse.backend.domain.Role;
+import es.eclipse.backend.repository.DisplayStateRepository;
 import es.eclipse.backend.repository.GameSessionRepository;
+import es.eclipse.backend.repository.MessageRepository;
 import es.eclipse.backend.repository.ModuleStateRepository;
+import es.eclipse.backend.repository.PlayerActionRepository;
 import es.eclipse.backend.repository.PlayerRepository;
 import es.eclipse.backend.repository.PlayerStateRepository;
 import es.eclipse.backend.security.TokenService;
@@ -36,10 +39,14 @@ public class SeedDataRunner implements ApplicationRunner {
     private final ModuleStateRepository modules;
     private final TokenService tokens;
     private final ContentSeeder contentSeeder;
+    private final MessageRepository messages;
+    private final PlayerActionRepository actions;
+    private final DisplayStateRepository displays;
 
     public SeedDataRunner(AppProperties props, GameSessionRepository sessions, PlayerRepository players,
                           PlayerStateRepository states, ModuleStateRepository modules, TokenService tokens,
-                          ContentSeeder contentSeeder) {
+                          ContentSeeder contentSeeder, MessageRepository messages, PlayerActionRepository actions,
+                          DisplayStateRepository displays) {
         this.props = props;
         this.sessions = sessions;
         this.players = players;
@@ -47,6 +54,9 @@ public class SeedDataRunner implements ApplicationRunner {
         this.modules = modules;
         this.tokens = tokens;
         this.contentSeeder = contentSeeder;
+        this.messages = messages;
+        this.actions = actions;
+        this.displays = displays;
     }
 
     @Override
@@ -59,6 +69,9 @@ public class SeedDataRunner implements ApplicationRunner {
         GameSession existing = sessions.findAll().stream().findFirst().orElse(null);
         if (existing != null) {
             log.info("Seed omitido: ya existe la partida '{}'", existing.getName());
+            if (seed.reloadContent()) {
+                reload(existing.getId(), seed);
+            }
             contentSeeder.seedIfEmpty(existing.getId());
             ensureDisplay(existing.getId(), seed);
             return;
@@ -96,6 +109,27 @@ public class SeedDataRunner implements ApplicationRunner {
         if (seed.printCodes()) {
             log.warn("{}", codes);
         }
+    }
+
+    /** Recarga el contenido y pone a cada personaje el nombre y la infección de la configuración (por character-code). */
+    private void reload(UUID sessionId, AppProperties.Seed seed) {
+        for (Player p : players.findBySessionIdAndRoleOrderByCreatedAtAsc(sessionId, Role.PLAYER)) {
+            seed.players().stream()
+                    .filter(sp -> sp.characterCode() != null && sp.characterCode().equals(p.getCharacterCode()))
+                    .findFirst()
+                    .ifPresent(sp -> {
+                        p.renameCharacter(sp.character());
+                        states.findById(p.getId()).ifPresent(st -> st.update(sp.health(), sp.infection(), null, false));
+                    });
+        }
+        // lo jugado (mensajes, registro de acciones, pantalla de la TV y módulos bloqueados) también se borra:
+        // tras una partida de prueba, la de verdad empieza limpia
+        messages.deleteBySessionId(sessionId);
+        actions.deleteBySessionId(sessionId);
+        displays.findById(sessionId).ifPresent(displays::delete);
+        modules.findBySessionId(sessionId).forEach(m -> m.update(false, true));
+        contentSeeder.reload(sessionId);
+        log.warn("Partida reiniciada y contenido recargado desde game-content.yml. Quita APP_SEED_RELOAD_CONTENT antes del próximo arranque.");
     }
 
     /** Crea el participante "pantalla de mesa" si la partida no tiene ninguno (también en partidas ya existentes). */

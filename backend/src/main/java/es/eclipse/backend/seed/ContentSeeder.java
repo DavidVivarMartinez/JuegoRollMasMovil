@@ -51,6 +51,22 @@ public class ContentSeeder {
         this.sectors = sectors;
     }
 
+    /**
+     * Borra misiones, objetos y archivos de la partida y vuelve a cargarlos desde game-content.yml.
+     * Los sectores del plano se conservan (solo se alinean con el YAML).
+     */
+    @Transactional
+    public void reload(UUID sessionId) {
+        missions.deleteBySessionId(sessionId);
+        items.deleteBySessionId(sessionId);
+        files.deleteBySessionId(sessionId);
+        missions.flush();
+        items.flush();
+        files.flush();
+        seedContent(sessionId, (int) sectors.countBySessionId(sessionId) == 0);
+        syncLayout(sessionId);
+    }
+
     @Transactional
     public void seedIfEmpty(UUID sessionId) {
         if (missions.countBySessionId(sessionId) > 0 || files.countBySessionId(sessionId) > 0
@@ -58,6 +74,10 @@ public class ContentSeeder {
             syncLayout(sessionId);
             return;
         }
+        seedContent(sessionId, true);
+    }
+
+    private void seedContent(UUID sessionId, boolean withSectors) {
         List<Player> crew = players.findBySessionIdAndRoleOrderByCreatedAtAsc(sessionId, Role.PLAYER);
         int missionOrder = 0;
         int fileOrder = 0;
@@ -70,8 +90,10 @@ public class ContentSeeder {
         for (FileContent f : content.sharedFiles()) {
             files.save(new GameFile(sessionId, null, f.code(), f.title(), f.classification(), f.body(), f.status(), ++fileOrder));
         }
-        for (SectorContent s : content.sectors()) {
-            sectors.save(new MapSector(sessionId, s.code(), s.name(), s.status(), s.note(), s.x(), s.y(), s.links(), ++sectorOrder));
+        if (withSectors) {
+            for (SectorContent s : content.sectors()) {
+                sectors.save(new MapSector(sessionId, s.code(), s.name(), s.status(), s.note(), s.x(), s.y(), s.links(), ++sectorOrder));
+            }
         }
 
         int characterHits = 0;

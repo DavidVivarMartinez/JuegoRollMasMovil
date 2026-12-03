@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import AccessCodes from "../components/AccessCodes";
+import MasterGuide, { type SendInput } from "../components/MasterGuide";
 import TableControl from "../components/TableControl";
 import BottomNav, { type NavItem } from "../components/BottomNav";
 import { Badge, Chip, Field, FileManager, ItemManager, MissionManager } from "../components/ContentManagers";
@@ -44,9 +45,10 @@ import {
   type ServerEvent,
   type SessionDto,
   type SessionStatus,
+  type Zone,
 } from "../lib/types";
 
-type View = "crew" | "send" | "station" | "log" | "table";
+type View = "crew" | "send" | "station" | "log" | "table" | "guide";
 
 interface FeedItem {
   key: string;
@@ -73,6 +75,7 @@ const TYPE_LABEL: Record<MessageType, string> = { TEXT: "NORMAL", ALERT: "ALERTA
 const FEED_LIMIT = 300;
 
 const NAV_ITEMS: NavItem[] = [
+  { key: "guide", label: "GUÍA", icon: "missions" },
   { key: "crew", label: "TRIPULACIÓN", icon: "crew" },
   { key: "send", label: "TRANSMITIR", icon: "send" },
   { key: "station", label: "ESTACIÓN", icon: "map" },
@@ -152,6 +155,7 @@ export default function MasterPanel() {
   // ---- pantalla de mesa (TV)
   const [display, setDisplay] = useState<DisplayState | null>(null);
   const [maps, setMaps] = useState<MapImage[]>([]);
+  const [zones, setZones] = useState<Zone[]>([]);
   const [online, setOnline] = useState<Set<string>>(new Set());
   const deviceId = useRef(Math.random().toString(36).slice(2, 10)).current;
   const revCounter = useRef(0);
@@ -190,6 +194,7 @@ export default function MasterPanel() {
       setOverview(ov);
       setOnline(new Set(ov.connected ?? []));
       setMaps(table.maps);
+      setZones(table.zones ?? []);
       if (!pendingDisplay.current && !savingDisplay.current) setDisplay(table.state);
       setClockOffset(Date.parse(ov.serverTime) - Date.now());
       setFeed(sortFeed([...msgs.map(messageItem), ...msgs.filter((m) => m.readAt).map(readItem), ...acts.map(actionItem)]));
@@ -330,6 +335,32 @@ export default function MasterPanel() {
     [deviceId, flushDisplay],
   );
 
+  /** El reloj lo calcula el servidor; aquí solo se copia, porque el eco de DISPLAY lleva mi rev y se ignora. */
+  const clockAction = useCallback(
+    async (action: "START" | "PAUSE" | "RESET") => {
+      try {
+        const st = await api.master.displayClock(action);
+        setDisplay((prev) => (prev ? { ...prev, clock: st.clock } : prev));
+      } catch (e) {
+        showError(e);
+      }
+    },
+    [showError],
+  );
+
+  /** Mensajes del banco de la guía: devuelve si salió bien para marcarlo como enviado. */
+  const sendFromGuide = async (input: SendInput): Promise<boolean> => {
+    try {
+      const sent = await api.master.send(input);
+      addItem(messageItem(sent));
+      showNotice(sent.recipientId ? `ENVIADO A ${nameOf(sent.recipientId).toUpperCase()}` : "ENVIADO A TODOS");
+      return true;
+    } catch (e) {
+      showError(e);
+      return false;
+    }
+  };
+
   const refreshMaps = useCallback(async () => {
     try {
       setMaps((await api.display.bootstrap()).maps);
@@ -379,7 +410,7 @@ export default function MasterPanel() {
       patchPlayer(playerId, (p) => ({ ...p, modules }));
     }).catch(() => undefined);
 
-  const setState = (playerId: string, patch: { health?: number; infection?: number }) =>
+  const setState = (playerId: string, patch: { health?: number; infection?: number; fakeBiometrics?: boolean }) =>
     guard(async () => {
       const state = await api.master.setState(playerId, patch);
       patchPlayer(playerId, (p) => ({ ...p, state }));
@@ -697,12 +728,36 @@ export default function MasterPanel() {
 
       <BottomNav items={navItems} active={view} onSelect={(key) => setView(key as View)} className="lg:hidden" />
 
+      {view === "guide" && (
+        <MasterGuide
+          players={players}
+          files={overview?.files ?? []}
+          missions={overview?.missions ?? []}
+          items={overview?.items ?? []}
+          zones={zones}
+          display={display}
+          clockOffset={clockOffset}
+          onDisplayChange={changeDisplay}
+          onClock={(action) => void clockAction(action)}
+          onAssignItem={(input) => void createItem(input)}
+          onSetState={(playerId, patch) => void setState(playerId, patch)}
+          onUpdateFile={(id, patch) => void updateFile(id, patch)}
+          onUpdateMission={(id, patch) => void updateMission(id, patch)}
+          onSend={sendFromGuide}
+          onClose={() => setView("crew")}
+        />
+      )}
+
       {view === "table" && (
         <TableControl
           players={playerSummaries}
           sectors={overview?.map ?? []}
           display={display}
           maps={maps}
+          zones={zones}
+          items={overview?.items ?? []}
+          onAssignItem={(input) => void createItem(input)}
+          onClock={(action) => void clockAction(action)}
           tvOnline={tvOnline}
           session={overview?.session ?? null}
           clockOffset={clockOffset}
@@ -770,7 +825,7 @@ function PlayerCard({
   onCompose: () => void;
   onManage: () => void;
   onModule: (module: GameModule, patch: { locked: boolean; visible: boolean }) => void;
-  onState: (patch: { health?: number; infection?: number }) => void;
+  onState: (patch: { health?: number; infection?: number; fakeBiometrics?: boolean }) => void;
   onRevoke: () => void;
 }) {
   return (
@@ -788,7 +843,17 @@ function PlayerCard({
 
       <div className="mt-3 space-y-2">
         <Stepper label="SALUD" value={p.state.health} tone="green" onCommit={(v) => onState({ health: v })} />
-        <Stepper label="INFECCIÓN" value={p.state.infection} tone="red" onCommit={(v) => onState({ infection: v })} />
+        <Stepper label="GESTACIÓN" value={p.state.infection} tone="red" onCommit={(v) => onState({ infection: v })} />
+        <button
+          type="button"
+          onClick={() => onState({ fakeBiometrics: !p.state.fakeBiometrics })}
+          title="MATRIZ falsea su lectura: el jugador ve NOMINAL aunque la gestación suba"
+          className={`flex min-h-[36px] w-full items-center justify-center rounded border px-2 text-[10px] tracking-widest ${
+            p.state.fakeBiometrics ? "border-term-amber text-term-amber" : "border-term-line text-term-dim"
+          }`}
+        >
+          {p.state.fakeBiometrics ? "BIOMETRÍA FALSA: ACTIVA (VE NOMINAL)" : "BIOMETRÍA FALSA: NO"}
+        </button>
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-1.5">

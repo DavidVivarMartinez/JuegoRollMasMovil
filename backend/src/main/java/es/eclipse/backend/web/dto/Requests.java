@@ -32,7 +32,8 @@ public final class Requests {
 
     public record UpdateStateRequest(@Min(0) @Max(100) Integer health,
                                      @Min(0) @Max(100) Integer infection,
-                                     @Size(max = 4000) String privateVars) {}
+                                     @Size(max = 4000) String privateVars,
+                                     Boolean fakeBiometrics) {}
 
     public record UpdateSessionRequest(@NotNull SessionStatus status) {}
 

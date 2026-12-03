@@ -45,13 +45,14 @@ public class PlayerStateService {
         Player target = players.findByIdAndSessionIdAndRole(playerId, master.sessionId(), Role.PLAYER)
                 .orElseThrow(() -> new NotFoundException("Jugador no encontrado"));
         PlayerState state = getOrCreate(playerId);
-        state.update(req.health(), req.infection(), req.privateVars());
+        state.update(req.health(), req.infection(), req.privateVars(), req.fakeBiometrics());
 
         PlayerStateDto dto = PlayerStateDto.from(state);
         publisher.toPlayerState(playerId, "BIOMETRICS", BiometricsDto.from(state));
         publisher.toMaster(master.sessionId(), "PLAYER_STATE", dto);
         audit.log(master.sessionId(), master.playerId(), master.name(), "STATE_UPDATE", target.getName(),
-                "health=" + state.getHealth() + " infection=" + state.getInfection());
+                "health=" + state.getHealth() + " infection=" + state.getInfection()
+                        + (state.isFakeBiometrics() ? " biometría falsa" : ""));
         return dto;
     }
 }

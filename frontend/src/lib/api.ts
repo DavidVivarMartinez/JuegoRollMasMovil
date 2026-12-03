@@ -136,7 +136,10 @@ export const api = {
       request<Message>("POST", "/api/master/messages", body),
     setModule: (playerId: string, module: GameModule, patch: { locked?: boolean; visible?: boolean }) =>
       request<ModuleState[]>("PATCH", `/api/master/players/${playerId}/modules/${module}`, patch),
-    setState: (playerId: string, patch: { health?: number; infection?: number; privateVars?: string }) =>
+    setState: (
+      playerId: string,
+      patch: { health?: number; infection?: number; privateVars?: string; fakeBiometrics?: boolean },
+    ) =>
       request<PlayerState>("PATCH", `/api/master/players/${playerId}/state`, patch),
     revoke: (playerId: string) => request<void>("POST", `/api/master/players/${playerId}/revoke`),
     /** Sin código: el servidor genera uno aleatorio. Devuelve el código en claro (única vez). */
@@ -167,6 +170,9 @@ export const api = {
     deleteFile: (id: number) => request<void>("DELETE", `/api/master/files/${id}`),
 
     saveDisplay: (state: DisplayState) => request<DisplayState>("PUT", "/api/master/display", state),
+    /** Reloj de la sesión (hora ficticia de la TV): lo arranca, lo para o lo pone a cero el servidor. */
+    displayClock: (action: "START" | "PAUSE" | "RESET") =>
+      request<DisplayState>("POST", "/api/master/display/clock", { action }),
     /** Acceso de la pantalla de mesa para abrirla en otra ventana o monitor (desconecta la TV que hubiera). */
     displayLink: () => request<JoinResponse>("POST", "/api/master/display/link"),
     uploadMap: (image: Blob, name: string, width: number, height: number) =>

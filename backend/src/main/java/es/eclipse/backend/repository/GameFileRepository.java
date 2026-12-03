@@ -24,4 +24,7 @@ public interface GameFileRepository extends JpaRepository<GameFile, Long> {
             order by f.sortOrder asc, f.id asc
             """)
     List<GameFile> findVisibleTo(@Param("sessionId") UUID sessionId, @Param("playerId") UUID playerId);
+
+    /** Para recargar el contenido de la partida (app.seed.reload-content). */
+    void deleteBySessionId(UUID sessionId);
 }

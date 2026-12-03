@@ -173,6 +173,8 @@ export interface PlayerState {
   infection: number;
   privateVars: string;
   updatedAt: string | null;
+  /** MATRIZ falsea su lectura: el jugador ve NOMINAL aunque la gestación suba */
+  fakeBiometrics?: boolean;
 }
 
 export interface PlayerOverview {
@@ -290,12 +292,41 @@ export interface DisplayOverlay {
 
 export interface DisplayState {
   rev: string | null;
-  /** "NONE", "STATION" o "MAP:<id>" */
+  /** "NONE", "STATION", "MAP:<id>" o "ZONE:<id>" */
   scene: string;
   scenes: Record<string, DisplayScene>;
   overlay: DisplayOverlay;
   glitch: boolean;
   showCountdown: boolean;
+  /** variante de luz del escenario en pantalla: "normal", "apagon", "huida"... */
+  variant?: string | null;
+  /** reloj de la sesión (hora ficticia junto al REC); lo cambia solo el servidor */
+  clock?: SessionClock | null;
+}
+
+export interface SessionClock {
+  elapsedMs: number;
+  /** si corre, desde cuándo (hora del servidor) */
+  runningSince: string | null;
+}
+
+/** Objeto que se puede encontrar en un escenario (solo llega al máster). */
+export interface ZoneItem {
+  code: string;
+  name: string;
+  description: string | null;
+  quantity: number;
+  usable: boolean;
+  consumable: boolean;
+}
+
+/** Escenario de la pantalla de mesa: una sala con su imagen de TV, su vista de máster y sus variantes de luz. */
+export interface Zone {
+  id: string;
+  name: string;
+  group: string;
+  variants: string[];
+  items: ZoneItem[];
 }
 
 export interface MapImage {
@@ -313,6 +344,7 @@ export interface DisplayBootstrap {
   state: DisplayState;
   maps: MapImage[];
   sectors: Sector[];
+  zones?: Zone[];
   /** hora del servidor, para sincronizar la cuenta atrás aunque el reloj del ordenador de la TV vaya mal */
   serverTime: string;
 }

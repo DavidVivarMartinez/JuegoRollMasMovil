@@ -15,4 +15,7 @@ public interface InventoryItemRepository extends JpaRepository<InventoryItem, Lo
     Optional<InventoryItem> findByIdAndSessionId(Long id, UUID sessionId);
 
     Optional<InventoryItem> findByIdAndPlayerId(Long id, UUID playerId);
+
+    /** Para recargar el contenido de la partida (app.seed.reload-content). */
+    void deleteBySessionId(UUID sessionId);
 }

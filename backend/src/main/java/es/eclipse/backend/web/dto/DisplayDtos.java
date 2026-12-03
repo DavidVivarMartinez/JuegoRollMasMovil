@@ -16,14 +16,27 @@ public final class DisplayDtos {
 
     /**
      * @param rev           identificador del cambio (lo pone el cliente para reconocer sus propios ecos)
-     * @param scene         "NONE", "STATION" o "MAP:&lt;id&gt;"
+     * @param scene         "NONE", "STATION", "MAP:&lt;id&gt;" o "ZONE:&lt;id&gt;"
      * @param scenes        estado de cada escena visitada (fichas y niebla), por clave de escena
      * @param overlay       efecto a pantalla completa
      * @param glitch        interferencia visual sobre el mapa
      * @param showCountdown mostrar la cuenta atrás común en grande
+     * @param variant       variante de luz del escenario en pantalla ("normal", "apagon", "huida"...)
+     * @param clock         reloj de la sesión (la hora ficticia junto al REC); solo lo cambia el servidor
      */
     public record DisplayState(String rev, String scene, Map<String, SceneState> scenes, Overlay overlay,
-                               boolean glitch, boolean showCountdown) {}
+                               boolean glitch, boolean showCountdown, String variant, SessionClock clock) {}
+
+    /** Tiempo de juego: {@code elapsedMs} acumulado más lo que lleva corriendo desde {@code runningSince}, si corre. */
+    public record SessionClock(long elapsedMs, Instant runningSince) {
+        public static final SessionClock STOPPED = new SessionClock(0, null);
+    }
+
+    /** Escenario del catálogo. Los objetos solo viajan al máster. */
+    public record ZoneDto(String id, String name, String group, List<String> variants, List<ZoneItemDto> items) {}
+
+    public record ZoneItemDto(String code, String name, String description, int quantity, boolean usable,
+                              boolean consumable) {}
 
     public record SceneState(List<Token> tokens, Fog fog) {}
 
@@ -37,5 +50,5 @@ public final class DisplayDtos {
 
     /** Todo lo que necesita la TV (o el control de mesa del máster) para pintarse al entrar o al reconectar. */
     public record DisplayBootstrap(SessionDto session, DisplayState state, List<MapImageDto> maps, List<SectorDto> sectors,
-                                   Instant serverTime) {}
+                                   List<ZoneDto> zones, Instant serverTime) {}
 }

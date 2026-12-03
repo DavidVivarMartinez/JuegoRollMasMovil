@@ -136,7 +136,9 @@ class EclipseFlowTests {
     }
 
     @Test
-    void infectionIsNeverSentToPlayers() throws Exception {
+    void infectionIsNeverSentToPlayersAndMatrizCanFakeTheReading() throws Exception {
+        String state = "/api/master/players/" + ana.playerId() + "/state";
+        assertEquals(200, call("PATCH", state, master.token(), "{\"infection\":67}").status());
         String me = call("GET", "/api/player/me", ana.token(), null).body();
         assertFalse(me.contains("infection"), me);
         assertTrue(me.contains("\"biometrics\""), me);
@@ -144,6 +146,14 @@ class EclipseFlowTests {
 
         String overview = call("GET", "/api/master/overview", master.token(), null).body();
         assertTrue(overview.contains("\"infection\":67"), overview);
+
+        // biometría falsa: MATRIZ enseña NOMINAL aunque la gestación siga subiendo
+        Resp faked = call("PATCH", state, master.token(), "{\"fakeBiometrics\":true}");
+        assertTrue(faked.body().contains("\"fakeBiometrics\":true") && faked.body().contains("\"infection\":67"), faked.body());
+        me = call("GET", "/api/player/me", ana.token(), null).body();
+        assertTrue(me.contains("\"status\":\"NOMINAL\",\"anomaly\":false"), me);
+
+        assertEquals(200, call("PATCH", state, master.token(), "{\"infection\":0,\"fakeBiometrics\":false}").status());
     }
 
     @Test
@@ -207,16 +217,16 @@ class EclipseFlowTests {
         String anaMe = call("GET", "/api/player/me", ana.token(), null).body();
         String davidMe = call("GET", "/api/player/me", david.token(), null).body();
 
-        assertTrue(anaMe.contains("\"code\":\"ACCIDENT\""), anaMe);
-        assertTrue(anaMe.contains("\"code\":\"FIND_NEXUS7\""), anaMe);
-        assertFalse(anaMe.contains("\"code\":\"EVAC_SHIP\""), "una misión oculta nunca viaja al jugador");
-        assertFalse(anaMe.contains("\"code\":\"CORP_ORDER\""), "el secreto del ingeniero no viaja a Ana");
-        assertTrue(davidMe.contains("\"code\":\"CORP_ORDER\""), davidMe);
+        assertTrue(anaMe.contains("\"code\":\"DESPERTAR\""), anaMe);
+        assertTrue(anaMe.contains("\"code\":\"BUSCAR_A_MAR\""), anaMe);
+        assertFalse(anaMe.contains("\"code\":\"EVALUAR_EREBUS\""), "una misión oculta nunca viaja al jugador");
+        assertFalse(anaMe.contains("\"code\":\"CLAUSULA_7ALFA\""), "el secreto del ingeniero no viaja a Ana");
+        assertTrue(davidMe.contains("\"code\":\"CLAUSULA_7ALFA\""), davidMe);
 
-        assertTrue(davidMe.contains("\"code\":\"CORP_DIRECTIVE\""), davidMe);
-        assertFalse(anaMe.contains("CORP_DIRECTIVE"), "el archivo privado de David no viaja a Ana");
-        assertFalse(anaMe.contains("PATIENT_01"), "un archivo oculto no viaja al jugador");
-        assertTrue(anaMe.contains("\"code\":\"STATION_NOTICE\""), anaMe);
+        assertTrue(davidMe.contains("\"code\":\"DOC-16\""), davidMe);
+        assertFalse(anaMe.contains("DOC-16"), "el archivo privado de David no viaja a Ana");
+        assertFalse(anaMe.contains("\"code\":\"DOC-12\""), "un archivo oculto no viaja al jugador");
+        assertTrue(anaMe.contains("\"code\":\"DOC-01\""), anaMe);
 
         assertTrue(anaMe.contains("\"code\":\"HANGAR\",\"name\":\"Hangar de atraque\""), anaMe);
         assertTrue(anaMe.contains("\"code\":\"EVAC\",\"name\":null"), "los sectores desconocidos llegan sin nombre");
@@ -225,14 +235,14 @@ class EclipseFlowTests {
     @Test
     void masterUnlocksPrivateFileAndOnlyItsOwnerCanOpenIt() throws Exception {
         String overview = call("GET", "/api/master/overview", master.token(), null).body();
-        long fileId = idOf(overview, "code", "PATIENT_01");
+        long fileId = idOf(overview, "code", "DOC-12");
 
         assertEquals(200, call("PATCH", "/api/master/files/" + fileId, master.token(), "{\"status\":\"UNLOCKED\"}").status());
-        assertTrue(call("GET", "/api/player/me", ana.token(), null).body().contains("PATIENT_01"));
+        assertTrue(call("GET", "/api/player/me", ana.token(), null).body().contains("\"code\":\"DOC-12\""));
 
         Resp open = call("POST", "/api/player/files/" + fileId + "/open", ana.token(), null);
         assertEquals(200, open.status(), open.body());
-        assertTrue(open.body().contains("HUMANO ESTABLE"), open.body());
+        assertTrue(open.body().contains("Me llamo Mar Saavedra"), open.body());
         assertEquals(404, call("POST", "/api/player/files/" + fileId + "/open", david.token(), null).status());
 
         assertEquals(200, call("PATCH", "/api/master/files/" + fileId, master.token(), "{\"status\":\"HIDDEN\"}").status());
@@ -241,7 +251,7 @@ class EclipseFlowTests {
     @Test
     void corruptedFileNeverSendsTheFullText() throws Exception {
         String overview = call("GET", "/api/master/overview", master.token(), null).body();
-        long fileId = idOf(overview, "code", "SERVICE_RECORD");
+        long fileId = idOf(overview, "code", "HOJA-SASHA");
         Resp carlos = call("POST", "/api/session/join", null, "{\"code\":\"SEG-0917\"}");
         String token = field(carlos.body(), "token");
         Resp open = call("POST", "/api/player/files/" + fileId + "/open", token, null);
@@ -284,7 +294,7 @@ class EclipseFlowTests {
     void masterChangesAccessCodesAndDefaultsAreFlagged() throws Exception {
         String overview = call("GET", "/api/master/overview", master.token(), null).body();
         assertTrue(overview.contains("\"accessCodes\""), overview);
-        assertTrue(overview.contains("\"name\":\"Laura\",\"role\":\"PLAYER\",\"characterName\":\"Médica\",\"defaultCode\":true"), overview);
+        assertTrue(overview.contains("\"name\":\"Laura\",\"role\":\"PLAYER\",\"characterName\":\"Noa Okafor\",\"defaultCode\":true"), overview);
         String lauraId = Pattern.compile("\"playerId\":\"([^\"]+)\",\"name\":\"Laura\"").matcher(overview).results()
                 .findFirst().orElseThrow().group(1);
 
@@ -295,7 +305,7 @@ class EclipseFlowTests {
         assertEquals(401, call("POST", "/api/session/join", null, "{\"code\":\"MED-2048\"}").status(), "el código viejo ya no vale");
         assertEquals(200, call("POST", "/api/session/join", null, "{\"code\":\"MEDTEST99\"}").status());
         assertTrue(call("GET", "/api/master/overview", master.token(), null).body()
-                .contains("\"name\":\"Laura\",\"role\":\"PLAYER\",\"characterName\":\"Médica\",\"defaultCode\":false"));
+                .contains("\"name\":\"Laura\",\"role\":\"PLAYER\",\"characterName\":\"Noa Okafor\",\"defaultCode\":false"));
 
         // repetido o demasiado corto: rechazado
         assertEquals(409, call("POST", "/api/master/players/" + lauraId + "/code", master.token(), "{\"code\":\"ING-7731\"}").status());
@@ -388,6 +398,72 @@ class EclipseFlowTests {
         String after = call("GET", "/api/display/bootstrap", tv, null).body();
         assertTrue(after.contains("\"scene\":\"STATION\""), after);
         assertFalse(after.contains(scene), after);
+    }
+
+    @Test
+    void zonesShowTvImagesToTheTableAndTheMasterViewOnlyToTheMaster() throws Exception {
+        String tv = field(call("POST", "/api/session/join", null, "{\"code\":\"pantalla mesa\"}").body(), "token");
+
+        // catálogo: la TV ve los escenarios y sus luces, pero no los objetos que se pueden encontrar
+        String tvBoot = call("GET", "/api/display/bootstrap", tv, null).body();
+        assertTrue(tvBoot.contains("\"id\":\"bodega1\""), tvBoot);
+        assertTrue(tvBoot.contains("\"variants\":[\"normal\",\"apagon\",\"huida\"]"), tvBoot);
+        assertFalse(tvBoot.contains("OBJ-16"), "la TV no recibe los objetos de los escenarios");
+        String masterBoot = call("GET", "/api/display/bootstrap", master.token(), null).body();
+        assertTrue(masterBoot.contains("\"code\":\"OBJ-16\""), masterBoot);
+
+        // imágenes: la de TV con su luz para la mesa; la vista de máster, solo para el máster
+        HttpResponse<byte[]> normal = image("/api/display/zones/bodega1/image", tv);
+        assertEquals(200, normal.statusCode());
+        assertEquals("image/webp", normal.headers().firstValue("Content-Type").orElse(""));
+        assertTrue(normal.body().length > 1000);
+        assertEquals(200, image("/api/display/zones/bodega1/image?variant=apagon", tv).statusCode());
+        assertEquals(404, image("/api/display/zones/bodega1/image?variant=noche", tv).statusCode());
+        assertEquals(404, image("/api/display/zones/no_existe/image", tv).statusCode());
+        assertEquals(403, image("/api/master/zones/bodega1/image", tv).statusCode());
+        assertEquals(403, image("/api/display/zones/bodega1/image", ana.token()).statusCode());
+        assertEquals(200, image("/api/master/zones/bodega1/image", master.token()).statusCode());
+
+        // escena de escenario: la luz solo vale si ese escenario la tiene; un escenario desconocido vuelve al plano
+        // (se guarda también la escena del plano con una ficha de jugador, como la deja la partida por defecto)
+        String zone = "{\"rev\":\"z1\",\"scene\":\"ZONE:bodega1\",\"scenes\":{\"STATION\":{\"tokens\":[{\"id\":\"p-prueba\","
+                + "\"label\":\"Ana\",\"color\":\"#c77dff\",\"x\":0.1,\"y\":0.6,\"visible\":true}],"
+                + "\"fog\":{\"enabled\":false,\"cols\":12,\"rows\":12,\"revealed\":\"\"}}},\"overlay\":{\"type\":\"NONE\"},"
+                + "\"glitch\":false,\"showCountdown\":false,\"variant\":\"huida\"}";
+        Resp saved = call("PUT", "/api/master/display", master.token(), zone);
+        assertEquals(200, saved.status(), saved.body());
+        assertTrue(saved.body().contains("\"scene\":\"ZONE:bodega1\""), saved.body());
+        assertTrue(saved.body().contains("\"variant\":\"huida\""), saved.body());
+        assertTrue(call("PUT", "/api/master/display", master.token(), zone.replace("huida", "emergencia")).body()
+                .contains("\"variant\":\"normal\""));
+        assertTrue(call("PUT", "/api/master/display", master.token(), zone.replace("ZONE:bodega1", "ZONE:no_existe")).body()
+                .contains("\"scene\":\"STATION\""));
+
+        // reloj de la sesión: lo mueve el servidor y el cliente no lo puede pisar al guardar la mesa
+        assertEquals(403, call("POST", "/api/master/display/clock", tv, "{\"action\":\"START\"}").status());
+        Resp started = call("POST", "/api/master/display/clock", master.token(), "{\"action\":\"START\"}");
+        assertEquals(200, started.status(), started.body());
+        assertFalse(started.body().contains("\"runningSince\":null"), started.body());
+        Resp forged = call("PUT", "/api/master/display", master.token(),
+                zone.replace("\"variant\"", "\"clock\":{\"elapsedMs\":999999999,\"runningSince\":null},\"variant\""));
+        assertEquals(200, forged.status(), forged.body());
+        assertFalse(forged.body().contains("999999999"), forged.body());
+        assertFalse(forged.body().contains("\"runningSince\":null"), "sigue en marcha: " + forged.body());
+        Thread.sleep(30);
+        Resp paused = call("POST", "/api/master/display/clock", master.token(), "{\"action\":\"PAUSE\"}");
+        assertTrue(paused.body().contains("\"runningSince\":null"), paused.body());
+        assertFalse(paused.body().contains("\"elapsedMs\":0,"), paused.body());
+        assertEquals(409, call("POST", "/api/master/display/clock", master.token(), "{\"action\":\"NO\"}").status());
+        Resp reset = call("POST", "/api/master/display/clock", master.token(), "{\"action\":\"RESET\"}");
+        assertTrue(reset.body().contains("\"clock\":{\"elapsedMs\":0,\"runningSince\":null}"), reset.body());
+
+        // la mesa queda como estaba para el resto de pruebas
+        call("PUT", "/api/master/display", master.token(), zone.replace("ZONE:bodega1", "STATION"));
+    }
+
+    private HttpResponse<byte[]> image(String path, String token) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(base() + path)).header("Authorization", "Bearer " + token).GET().build(),
+                HttpResponse.BodyHandlers.ofByteArray());
     }
 
     @Test

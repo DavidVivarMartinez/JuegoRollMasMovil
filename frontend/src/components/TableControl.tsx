@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { api } from "../lib/api";
+import { api, type ItemInput } from "../lib/api";
 import { displayWindowUrl } from "../lib/auth";
 import {
   ensureScene,
@@ -11,7 +11,20 @@ import {
 } from "../lib/display";
 import { isVideoType, prepareMedia, useMapImage } from "../lib/mapImages";
 import { canPickScreens, listScreens, openTvWindow, type ScreenInfo } from "../lib/screens";
-import type { DisplayFog, DisplayScene, DisplayState, MapImage, OverlayType, PlayerSummary, Sector, SessionDto } from "../lib/types";
+import type {
+  DisplayFog,
+  DisplayScene,
+  DisplayState,
+  Item,
+  MapImage,
+  OverlayType,
+  PlayerSummary,
+  Sector,
+  SessionDto,
+  Zone,
+  ZoneItem,
+} from "../lib/types";
+import { clockElapsedMs, formatClock, useNow, useZoneImage, VARIANT_LABEL, zoneIdOf } from "../lib/zones";
 import { Chip } from "./ContentManagers";
 import CountdownControl from "./CountdownControl";
 import Icon from "./Icon";
@@ -35,6 +48,10 @@ export default function TableControl({
   sectors,
   display,
   maps,
+  zones,
+  items,
+  onAssignItem,
+  onClock,
   tvOnline,
   session,
   clockOffset,
@@ -49,6 +66,12 @@ export default function TableControl({
   sectors: Sector[];
   display: DisplayState | null;
   maps: MapImage[];
+  /** escenarios del catálogo (imagen de TV, vista de máster y variantes de luz) */
+  zones: Zone[];
+  /** inventario de todos los jugadores, para saber quién tiene ya cada objeto */
+  items: Item[];
+  onAssignItem: (input: ItemInput) => void;
+  onClock: (action: "START" | "PAUSE" | "RESET") => void;
   tvOnline: boolean;
   session: SessionDto | null;
   clockOffset: number;
@@ -70,7 +93,15 @@ export default function TableControl({
   const sceneKey = display?.scene ?? "NONE";
   const aspect = sceneAspect(sceneKey, maps);
   const scene: DisplayScene | undefined = display?.scenes[sceneKey];
-  const imageUrl = useMapImage(mapIdOf(sceneKey));
+  const zoneId = zoneIdOf(sceneKey);
+  const zone = zones.find((z) => z.id === zoneId) ?? null;
+  const variant = display?.variant ?? "normal";
+  // en el móvil, el escenario se ve con la vista de máster (nombres y pistas); el ojo cambia a la imagen de la TV
+  const [asTv, setAsTv] = useState(false);
+  const mapUrl = useMapImage(mapIdOf(sceneKey));
+  const zoneMasterUrl = useZoneImage(zoneId && !asTv ? zoneId : null, "normal", true);
+  const zoneTvUrl = useZoneImage(zoneId && asTv ? zoneId : null, variant);
+  const imageUrl = zoneId ? (asTv ? zoneTvUrl : zoneMasterUrl) : mapUrl;
 
   // la escena actual siempre tiene la ficha de cada jugador
   useEffect(() => {
@@ -103,9 +134,17 @@ export default function TableControl({
 
   const goScene = (key: string) => {
     setSelected(null);
-    const next = ensureScene({ ...display, scene: key }, key, players, sceneAspect(key, maps));
+    // cada escenario empieza con su luz normal
+    const next = ensureScene({ ...display, scene: key, variant: "normal" }, key, players, sceneAspect(key, maps));
     onChange(next, true);
   };
+
+  const zoneGroups = zones.reduce<Array<{ group: string; zones: Zone[] }>>((acc, z) => {
+    const last = acc[acc.length - 1];
+    if (last && last.group === z.group) last.zones.push(z);
+    else acc.push({ group: z.group, zones: [z] });
+    return acc;
+  }, []);
 
   const moveToken = (id: string, x: number, y: number, final: boolean) =>
     patchScene((s) => ({ ...s, tokens: s.tokens.map((t) => (t.id === id ? { ...t, x, y } : t)) }), final);
@@ -211,6 +250,45 @@ export default function TableControl({
         </div>
       </Section>
 
+      {zoneGroups.length > 0 && (
+        <Section title="ESCENARIOS">
+          <div className="space-y-2">
+            {zoneGroups.map((g) => (
+              <div key={g.group}>
+                <div className="mb-1 text-[9px] tracking-[0.3em] text-term-dim">{g.group.toUpperCase()}</div>
+                <div className="flex flex-wrap gap-2">
+                  {g.zones.map((z) => (
+                    <Chip key={z.id} small active={sceneKey === `ZONE:${z.id}`} onClick={() => goScene(`ZONE:${z.id}`)}>
+                      {z.name.toUpperCase()}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          {zone && zone.variants.length > 1 && (
+            <div className="mt-3">
+              <div className="mb-1 text-[9px] tracking-[0.3em] text-term-dim">LUZ EN {zone.name.toUpperCase()}</div>
+              <div className="flex flex-wrap gap-2">
+                {zone.variants.map((v) => (
+                  <Chip
+                    key={v}
+                    small
+                    active={variant === v}
+                    tone={v === "huida" || v === "emergencia" ? "red" : v === "apagon" ? "amber" : "green"}
+                    onClick={() => onChange({ ...display, variant: v }, true)}
+                  >
+                    {VARIANT_LABEL[v] ?? v.toUpperCase()}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          )}
+        </Section>
+      )}
+
+      <SessionClockControl display={display} offsetMs={clockOffset} onClock={onClock} />
+
       {/* vista previa */}
       {sceneKey === "NONE" ? (
         <div className="rounded border border-term-line bg-black py-10 text-center text-[11px] tracking-widest text-term-dim">
@@ -235,7 +313,28 @@ export default function TableControl({
             onMoveToken={moveToken}
             onFogChange={setFog}
           />
+          {zone && (
+            <div className="flex items-center justify-between gap-2 px-1 pt-1 text-[9px] tracking-widest text-term-dim">
+              <span>{asTv ? `ASÍ LO VE LA TV · ${VARIANT_LABEL[variant] ?? variant.toUpperCase()}` : "VISTA DE MÁSTER · LA TV NO LA VE"}</span>
+              <button type="button" onClick={() => setAsTv((v) => !v)} className="rounded border border-term-line px-2 py-1 text-term-green">
+                {asTv ? "VER VISTA DE MÁSTER" : "VER COMO LA TV"}
+              </button>
+            </div>
+          )}
         </div>
+      )}
+
+      {zone && zone.items.length > 0 && (
+        <Section title={`OBJETOS EN ${zone.name.toUpperCase()}`}>
+          <ul className="space-y-2">
+            {zone.items.map((it) => (
+              <ZoneItemRow key={it.code} item={it} players={players} items={items} onAssign={onAssignItem} />
+            ))}
+          </ul>
+          <p className="mt-2 text-[10px] leading-relaxed text-term-faint">
+            Al asignarlo, el objeto pasa al inventario de ese jugador. Si cogen varios (los trajes, por ejemplo), asígnalo una vez a cada uno.
+          </p>
+        </Section>
       )}
 
       {sceneKey !== "NONE" && scene && fog && (
@@ -556,7 +655,7 @@ function TvLauncher({
       return;
     }
     try {
-      win.document.title = "NEXUS-7 · PANTALLA";
+      win.document.title = "TX-41 · PANTALLA";
       win.document.body.style.cssText = "margin:0;background:#000;color:#39ff8a;font:16px monospace;display:flex;align-items:center;justify-content:center;height:100vh";
       win.document.body.textContent = "ENLAZANDO PANTALLA…";
     } catch {
@@ -636,6 +735,95 @@ function TvLauncher({
       </button>
       <p className="mt-2 text-[10px] leading-relaxed text-term-faint">
         La ventana se puede arrastrar al otro monitor. En ella: doble clic o tecla F para pantalla completa.
+      </p>
+    </Section>
+  );
+}
+
+/** Objeto de un escenario con su menú «Asignar a…». Debajo, quién lo tiene ya (por nombre). */
+export function ZoneItemRow({
+  item,
+  players,
+  items,
+  onAssign,
+}: {
+  item: ZoneItem;
+  players: PlayerSummary[];
+  items: Item[];
+  onAssign: (input: ItemInput) => void;
+}) {
+  const holders = players.filter((p) => items.some((i) => i.playerId === p.id && i.name === item.name));
+  return (
+    <li className="rounded border border-term-line/70 px-2 py-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-sm">
+            <span className="text-term-dim">{item.code} · </span>
+            {item.name}
+            {item.quantity > 1 && <span className="text-term-dim"> ×{item.quantity}</span>}
+          </div>
+          {item.description && <div className="mt-0.5 text-[11px] leading-snug text-term-green/75">{item.description}</div>}
+          {holders.length > 0 && (
+            <div className="mt-1 text-[9px] tracking-widest text-term-amber">LO TIENE: {holders.map((p) => p.name.toUpperCase()).join(", ")}</div>
+          )}
+        </div>
+        <select
+          value=""
+          aria-label={`Asignar ${item.name} a…`}
+          onChange={(e) => {
+            const playerId = e.target.value;
+            if (!playerId) return;
+            onAssign({
+              playerId,
+              name: item.name,
+              description: item.description,
+              quantity: item.quantity,
+              usable: item.usable,
+              consumable: item.consumable,
+            });
+          }}
+          className="min-h-[36px] shrink-0 rounded border border-term-green/70 bg-term-bg px-2 text-[10px] tracking-widest text-term-green"
+        >
+          <option value="">ASIGNAR A…</option>
+          {players.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+    </li>
+  );
+}
+
+/** Reloj de la sesión: es la hora que la TV pone junto al REC de los escenarios. */
+function SessionClockControl({
+  display,
+  offsetMs,
+  onClock,
+}: {
+  display: DisplayState;
+  offsetMs: number;
+  onClock: (action: "START" | "PAUSE" | "RESET") => void;
+}) {
+  const now = useNow(1000);
+  const clock = display.clock ?? null;
+  const running = !!clock?.runningSince;
+  return (
+    <Section title="HORA DE LA CÁMARA">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`mr-1 font-mono text-lg tabular-nums ${running ? "text-term-green" : "text-term-dim"}`}>
+          {formatClock(clockElapsedMs(clock, now + offsetMs))}
+        </span>
+        <Chip small active={running} onClick={() => onClock(running ? "PAUSE" : "START")}>
+          {running ? "PAUSAR" : "EMPEZAR"}
+        </Chip>
+        <Chip small active={false} tone="dim" onClick={() => onClock("RESET")}>
+          A CERO
+        </Chip>
+      </div>
+      <p className="mt-1 text-[10px] leading-relaxed text-term-faint">
+        Es el tiempo de sesión. La TV lo muestra junto al REC de los escenarios. Páralo en el descanso.
       </p>
     </Section>
   );
