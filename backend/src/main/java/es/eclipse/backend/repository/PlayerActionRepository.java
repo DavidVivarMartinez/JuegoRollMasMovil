@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface PlayerActionRepository extends JpaRepository<PlayerAction, Long> {
 
     List<PlayerAction> findTop100BySessionIdOrderByCreatedAtDesc(UUID sessionId);
+
+    void deleteBySessionId(UUID sessionId);
 }

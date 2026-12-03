@@ -107,9 +107,15 @@ export default function MasterGuide({
   const [st, setSt] = useState<GuideState>(loadState);
   const [composer, setComposer] = useState<BankMessage | null>(null);
   const [bankFilter, setBankFilter] = useState<"ALL" | BankMessage["kind"]>("MTZ");
+  const [confirmReset, setConfirmReset] = useState(false);
   const now = useNow(1000);
 
   useEffect(() => saveState(st), [st]);
+  useEffect(() => {
+    if (!confirmReset) return;
+    const t = window.setTimeout(() => setConfirmReset(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmReset]);
 
   const act: GuideAct = GUIDE[Math.min(GUIDE.length, Math.max(1, st.act)) - 1];
   const elapsedMs = st.accumMs + (st.runningSince ? now - st.runningSince : 0);
@@ -447,6 +453,29 @@ export default function MasterGuide({
               </li>
             ))}
           </ul>
+        </Block>
+
+        {/* reinicio */}
+        <Block title="ANTES DE LA PARTIDA DE VERDAD">
+          <p className="mb-2 text-[11px] leading-snug text-term-green/70">
+            Vuelve la guía al acto 1 en este móvil: tiempos, escenas hechas, mensajes marcados y portador. No toca nada del servidor.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (confirmReset) {
+                setSt(EMPTY);
+                setConfirmReset(false);
+              } else {
+                setConfirmReset(true);
+              }
+            }}
+            className={`min-h-[42px] w-full rounded border px-3 text-[11px] tracking-widest ${
+              confirmReset ? "border-term-red bg-term-red/10 text-term-red" : "border-term-line text-term-dim"
+            }`}
+          >
+            {confirmReset ? "¿SEGURO? TOCA OTRA VEZ" : "REINICIAR GUÍA"}
+          </button>
         </Block>
       </div>
 

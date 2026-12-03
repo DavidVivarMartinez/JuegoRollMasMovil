@@ -21,4 +21,6 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     List<Message> findBySessionIdOrderByCreatedAtAscIdAsc(UUID sessionId);
 
     Optional<Message> findByIdAndRecipientId(Long id, UUID recipientId);
+
+    void deleteBySessionId(UUID sessionId);
 }
