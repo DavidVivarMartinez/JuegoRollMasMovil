@@ -545,6 +545,15 @@ export default function MasterPanel() {
             <div className="whitespace-nowrap text-[10px] tracking-[0.4em] text-term-dim">PANEL DEL MÁSTER</div>
             <div className="truncate text-base font-bold leading-tight">{overview?.session.name ?? "..."}</div>
           </div>
+          {/* en pantallas grandes no hay barra de abajo: la GUÍA y la MESA se abren desde aquí */}
+          <button
+            type="button"
+            onClick={() => setView("guide")}
+            className="hidden h-11 shrink-0 items-center gap-2 rounded border border-term-green/70 px-3 text-[11px] tracking-widest text-term-green active:bg-white/10 lg:flex"
+          >
+            <Icon name="missions" className="h-5 w-5" />
+            GUÍA
+          </button>
           <button
             type="button"
             onClick={() => setView("table")}
