@@ -28,9 +28,18 @@ export default async (req: Request, context?: { ip?: string }): Promise<Response
   } catch (e) {
     app = undefined;
     console.error("La API no ha podido arrancar", e);
-    return new Response(
-      JSON.stringify({ type: "about:blank", title: "Service Unavailable", status: 503, code: "UNAVAILABLE", detail: "El servidor no está disponible" }),
-      { status: 503, headers: { "Content-Type": "application/problem+json" } },
-    );
+    // el motivo, sin datos sensibles, para poder diagnosticarlo desde /api/health
+    const message = e instanceof Error ? e.message : String(e);
+    const code = !databaseUrl() ? "NO_DATABASE" : message.includes("server/data") ? "NO_DATA_FILES" : "UNAVAILABLE";
+    const detail =
+      code === "NO_DATABASE"
+        ? "Falta NETLIFY_DATABASE_URL: activa Netlify DB en el sitio y vuelve a publicar"
+        : code === "NO_DATA_FILES"
+          ? "La función no encuentra server/data (included_files en netlify.toml)"
+          : "El servidor no está disponible";
+    return new Response(JSON.stringify({ type: "about:blank", title: "Service Unavailable", status: 503, code, detail }), {
+      status: 503,
+      headers: { "Content-Type": "application/problem+json" },
+    });
   }
 };
