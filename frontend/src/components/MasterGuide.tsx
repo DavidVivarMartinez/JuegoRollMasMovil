@@ -27,6 +27,7 @@ import { clockElapsedMs, formatClock, useNow, VARIANT_LABEL, ZONE_ASPECT } from 
 import { Badge, Chip } from "./ContentManagers";
 import { ZoneItemRow } from "./TableControl";
 import { crewLabel } from "../lib/crew";
+import QuickRefSheet from "./QuickRefSheet";
 import RulesSheet from "./RulesSheet";
 import Icon from "./Icon";
 
@@ -128,6 +129,7 @@ export default function MasterGuide({
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmGame, setConfirmGame] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [showRef, setShowRef] = useState(false);
   const [resetting, setResetting] = useState(false);
   const now = useNow(1000);
 
@@ -262,6 +264,14 @@ export default function MasterGuide({
               ACTO {act.n} · {act.title.toUpperCase()}
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowRef(true)}
+            aria-label="Consulta rápida"
+            className="flex h-11 shrink-0 items-center rounded border border-term-line px-2.5 text-term-dim active:bg-white/10"
+          >
+            <span className="text-[10px] tracking-widest">CONSULTA</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowRules(true)}
@@ -545,6 +555,7 @@ export default function MasterGuide({
       </div>
 
       {showRules && <RulesSheet audience="master" onClose={() => setShowRules(false)} />}
+      {showRef && <QuickRefSheet players={players} items={items} zones={zones} onClose={() => setShowRef(false)} />}
 
       {composer && (
         <Composer
