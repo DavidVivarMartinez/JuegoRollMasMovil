@@ -920,9 +920,10 @@ function PlayerCard({
                 setDraftName(p.player.name);
                 setEditingName(true);
               }}
-              className="mt-0.5 block text-left text-[9px] tracking-wider text-term-dim underline decoration-dotted underline-offset-2"
+              className="mt-0.5 block text-left tracking-wider text-term-dim underline decoration-dotted underline-offset-2"
             >
-              CAMBIAR NOMBRE DEL JUGADOR
+              {/* el tamaño va en el span: la regla global «button { font: inherit }» pisa el de las utilidades */}
+              <span className="text-[9px]">CAMBIAR NOMBRE DEL JUGADOR</span>
             </button>
           )}
         </div>
