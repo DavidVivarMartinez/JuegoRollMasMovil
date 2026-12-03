@@ -86,6 +86,7 @@ export default function MasterGuide({
   onUpdateFile,
   onUpdateMission,
   onSend,
+  onResetSession,
   onClose,
 }: {
   players: PlayerOverview[];
@@ -102,12 +103,16 @@ export default function MasterGuide({
   onUpdateFile: (id: number, patch: { status?: FileStatus }) => void;
   onUpdateMission: (id: number, patch: { status?: MissionStatus }) => void;
   onSend: (input: SendInput) => Promise<boolean>;
+  /** reinicia la partida en el servidor; devuelve si salió bien */
+  onResetSession: () => Promise<boolean>;
   onClose: () => void;
 }) {
   const [st, setSt] = useState<GuideState>(loadState);
   const [composer, setComposer] = useState<BankMessage | null>(null);
   const [bankFilter, setBankFilter] = useState<"ALL" | BankMessage["kind"]>("MTZ");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmGame, setConfirmGame] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const now = useNow(1000);
 
   useEffect(() => saveState(st), [st]);
@@ -116,6 +121,25 @@ export default function MasterGuide({
     const t = window.setTimeout(() => setConfirmReset(false), 4000);
     return () => window.clearTimeout(t);
   }, [confirmReset]);
+  useEffect(() => {
+    if (!confirmGame) return;
+    const t = window.setTimeout(() => setConfirmGame(false), 5000);
+    return () => window.clearTimeout(t);
+  }, [confirmGame]);
+
+  const resetGame = async () => {
+    if (!confirmGame) {
+      setConfirmGame(true);
+      return;
+    }
+    setConfirmGame(false);
+    setResetting(true);
+    // la guía también vuelve al acto 1; las pantallas recargan solas al llegar el aviso del servidor
+    saveState(EMPTY);
+    setSt(EMPTY);
+    const ok = await onResetSession();
+    if (!ok) setResetting(false);
+  };
 
   const act: GuideAct = GUIDE[Math.min(GUIDE.length, Math.max(1, st.act)) - 1];
   const elapsedMs = st.accumMs + (st.runningSince ? now - st.runningSince : 0);
@@ -475,6 +499,21 @@ export default function MasterGuide({
             }`}
           >
             {confirmReset ? "¿SEGURO? TOCA OTRA VEZ" : "REINICIAR GUÍA"}
+          </button>
+          <p className="mb-2 mt-4 text-[11px] leading-snug text-term-green/70">
+            Reiniciar la partida borra mensajes, registro, gestación, inventarios y documentos desbloqueados, carga el
+            contenido del guion y vuelve la guía al acto 1. Los móviles y la TV recargan solos. Los códigos de acceso no
+            cambian.
+          </p>
+          <button
+            type="button"
+            disabled={resetting}
+            onClick={() => void resetGame()}
+            className={`min-h-[42px] w-full rounded border px-3 text-[11px] tracking-widest disabled:opacity-50 ${
+              confirmGame ? "border-term-red bg-term-red/20 text-term-red" : "border-term-red/60 text-term-red"
+            }`}
+          >
+            {resetting ? "REINICIANDO…" : confirmGame ? "¿BORRAR TODO LO JUGADO? TOCA OTRA VEZ" : "REINICIAR PARTIDA"}
           </button>
         </Block>
       </div>

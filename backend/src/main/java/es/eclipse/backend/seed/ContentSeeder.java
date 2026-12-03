@@ -53,18 +53,19 @@ public class ContentSeeder {
 
     /**
      * Borra misiones, objetos y archivos de la partida y vuelve a cargarlos desde game-content.yml.
-     * Los sectores del plano se conservan (solo se alinean con el YAML).
+     * Los sectores del plano también vuelven a su estado inicial.
      */
     @Transactional
     public void reload(UUID sessionId) {
         missions.deleteBySessionId(sessionId);
         items.deleteBySessionId(sessionId);
         files.deleteBySessionId(sessionId);
+        sectors.deleteBySessionId(sessionId);
         missions.flush();
         items.flush();
         files.flush();
-        seedContent(sessionId, (int) sectors.countBySessionId(sessionId) == 0);
-        syncLayout(sessionId);
+        sectors.flush();
+        seedContent(sessionId, true);
     }
 
     @Transactional
@@ -121,6 +122,13 @@ public class ContentSeeder {
 
     /** Alinea posición, nombre y enlaces de los sectores existentes con el YAML; crea los que falten. */
     private void syncLayout(UUID sessionId) {
+        // los sectores que ya no están en el YAML (el plano de una versión anterior) se quitan
+        java.util.Set<String> codes = new java.util.HashSet<>();
+        content.sectors().forEach(s -> codes.add(s.code()));
+        sectors.findBySessionIdOrderBySortOrderAscIdAsc(sessionId).stream()
+                .filter(m -> !codes.contains(m.getCode()))
+                .forEach(m -> sectors.delete(m));
+        sectors.flush();
         int order = (int) sectors.countBySessionId(sessionId);
         for (SectorContent s : content.sectors()) {
             MapSector existing = sectors.findBySessionIdAndCode(sessionId, s.code()).orElse(null);

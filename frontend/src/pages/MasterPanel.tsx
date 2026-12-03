@@ -78,7 +78,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "guide", label: "GUÍA", icon: "missions" },
   { key: "crew", label: "TRIPULACIÓN", icon: "crew" },
   { key: "send", label: "TRANSMITIR", icon: "send" },
-  { key: "station", label: "ESTACIÓN", icon: "map" },
+  { key: "station", label: "NAVE", icon: "map" },
   { key: "log", label: "REGISTRO", icon: "log" },
   { key: "table", label: "MESA", icon: "tv" },
 ];
@@ -229,6 +229,9 @@ export default function MasterPanel() {
   const onEvent = useCallback(
     (_destination: string, event: ServerEvent) => {
       switch (event.type) {
+        case "RESET":
+          window.location.reload();
+          return;
         case "MESSAGE":
           addItem(messageItem(event.payload as Message));
           break;
@@ -670,7 +673,7 @@ export default function MasterPanel() {
 
         {/* Estación */}
         <section className={`${panel("station")} gap-4 lg:overflow-y-auto`}>
-          <div className="text-[10px] tracking-[0.3em] text-term-dim">ESTACIÓN</div>
+          <div className="text-[10px] tracking-[0.3em] text-term-dim">NAVE</div>
           <CountdownControl session={overview?.session ?? null} offsetMs={clockOffset} onChange={applySession} onError={showError} />
           <MapEditor sectors={overview?.map ?? []} onUpdate={updateSector} />
           <div>
@@ -678,7 +681,7 @@ export default function MasterPanel() {
             <MissionManager missions={overview?.missions ?? []} scopePlayerId={null} onCreate={createMission} onUpdate={updateMission} onDelete={deleteMission} />
           </div>
           <div>
-            <SubTitle>ARCHIVOS DE LA ESTACIÓN</SubTitle>
+            <SubTitle>ARCHIVOS COMPARTIDOS</SubTitle>
             <FileManager files={overview?.files ?? []} scopePlayerId={null} onCreate={createFile} onUpdate={updateFile} onDelete={deleteFile} />
           </div>
           {/* Solo si el backend ya gestiona códigos (una versión anterior no envía accessCodes) */}
@@ -744,6 +747,16 @@ export default function MasterPanel() {
           onUpdateFile={(id, patch) => void updateFile(id, patch)}
           onUpdateMission={(id, patch) => void updateMission(id, patch)}
           onSend={sendFromGuide}
+          onResetSession={async () => {
+            try {
+              await api.master.resetSession();
+              showNotice("PARTIDA REINICIADA");
+              return true;
+            } catch (e) {
+              showError(e);
+              return false;
+            }
+          }}
           onClose={() => setView("crew")}
         />
       )}
@@ -1021,7 +1034,7 @@ function MapEditor({ sectors, onUpdate }: { sectors: Sector[]; onUpdate: (code: 
   }, [sector?.code, sector?.note]);
   return (
     <div className="space-y-3 rounded border border-term-line bg-term-panel p-3">
-      <SubTitle>PLANO DE LA ESTACIÓN</SubTitle>
+      <SubTitle>PLANO DEL TX-41</SubTitle>
       <StationMap sectors={sectors} selected={selected} onSelect={(code) => setSelected(code === selected ? null : code)} />
       <MapLegend />
       {sector ? (

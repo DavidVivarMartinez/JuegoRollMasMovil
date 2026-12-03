@@ -220,7 +220,7 @@ export default function TableControl({
             REPOSO
           </Chip>
           <Chip small active={sceneKey === "STATION"} onClick={() => goScene("STATION")}>
-            PLANO ESTACIÓN
+            PLANO DEL TX-41
           </Chip>
           {maps.map((m) => (
             <Chip key={m.id} small active={sceneKey === `MAP:${m.id}`} onClick={() => goScene(`MAP:${m.id}`)}>
@@ -561,7 +561,7 @@ export default function TableControl({
       )}
 
       <p className="pb-4 text-[10px] leading-relaxed text-term-faint">
-        En el ordenador de la tele abre la web y entra con el código de la PANTALLA (ESTACIÓN → CÓDIGOS DE ACCESO).
+        En el ordenador de la tele abre la web y entra con el código de la PANTALLA (NAVE → CÓDIGOS DE ACCESO).
         Pulsa PANTALLA COMPLETA y no hace falta tocar nada más.
       </p>
     </Layer>

@@ -13,7 +13,7 @@ function formatRemaining(ms: number): string {
 }
 
 /**
- * Iniciar o cancelar la cuenta atrás común (móviles de los jugadores y TV). Se usa en ESTACIÓN y en MESA.
+ * Iniciar o cancelar la cuenta atrás común (móviles de los jugadores y TV). Se usa en NAVE y en MESA.
  * offsetMs = hora del servidor − hora de este dispositivo, para mostrar el mismo tiempo que ven los demás.
  */
 export default function CountdownControl({

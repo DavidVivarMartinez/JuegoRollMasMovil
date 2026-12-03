@@ -149,6 +149,10 @@ export default function PlayerTerminal() {
   const onEvent = useCallback(
     (_destination: string, event: ServerEvent) => {
       switch (event.type) {
+        case "RESET":
+          // el máster ha reiniciado la partida: se vuelve a cargar todo desde cero
+          window.location.reload();
+          return;
         case "MESSAGE": {
           const msg = event.payload as Message;
           setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
@@ -643,7 +647,7 @@ function MapView({ sectors }: { sectors: Sector[] }) {
   if (sectors.length === 0) return <EmptyNote>SIN DATOS CARTOGRÁFICOS</EmptyNote>;
   return (
     <div className="space-y-3">
-      <SectionTitle>ESTACIÓN EREBUS-ORBITAL · PLANO</SectionTitle>
+      <SectionTitle>TRANSPORTE TX-41 · PLANO</SectionTitle>
       <div className="rounded border border-term-line bg-term-panel p-2">
         <StationMap sectors={sectors} selected={selected} onSelect={(code) => setSelected(code === selected ? null : code)} />
       </div>

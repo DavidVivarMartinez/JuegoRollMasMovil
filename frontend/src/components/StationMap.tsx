@@ -40,7 +40,7 @@ function wrap(label: string, max = 12): string[] {
   return lines.map((l) => (l.length > max ? l.slice(0, max - 1) + "…" : l));
 }
 
-/** Plano esquemático de la estación. Los sectores desconocidos llegan sin nombre desde el servidor. */
+/** Plano esquemático de la nave (TX-41). Los sectores desconocidos llegan sin nombre desde el servidor. */
 export default function StationMap({
   sectors,
   selected,
@@ -70,7 +70,7 @@ export default function StationMap({
   }
 
   return (
-    <svg viewBox={viewBox} className={className} role="img" aria-label="Mapa de la estación">
+    <svg viewBox={viewBox} className={className} role="img" aria-label="Plano de la nave">
       <rect x="0" y="0" width="100" height="100" fill="transparent" />
       {edges.map(([a, b]) => (
         <line
