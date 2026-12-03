@@ -384,7 +384,7 @@ export default function TableControl({
             {tool === "move"
               ? selectedToken
                 ? `${selectedToken.label}: arrástrala o toca donde quieras llevarla. Tócala otra vez para soltarla.`
-                : "Toca una ficha para seleccionarla y arrástrala por el mapa."
+                : "Toca una ficha para seleccionarla y arrástrala por el mapa. Si la sueltas en la franja de abajo, sale de escena."
               : brush === "reveal"
                 ? "Pasa el dedo por las zonas que los jugadores ya pueden ver."
                 : "Pasa el dedo por las zonas que quieres volver a ocultar."}
