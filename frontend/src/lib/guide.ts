@@ -28,6 +28,29 @@ export interface GuideScene {
   carrier?: number;
   /** la escena tiene un apagón: botón para dejar la TV en negro */
   blackout?: boolean;
+  /** cuenta atrás del guion que se lanza en esta escena (id de COUNTDOWN_SHORTCUTS) */
+  countdown?: CountdownShortcut["id"];
+}
+
+export interface CountdownShortcut {
+  id: "sector17" | "bloqueo" | "sobrecarga" | "oxigeno";
+  label: string;
+  minutes: number;
+  /** cuándo se usa, para el máster */
+  when: string;
+}
+
+/** Las cuentas atrás que pide el guion, con la etiqueta que ven la TV y los móviles. */
+export const COUNTDOWN_SHORTCUTS: CountdownShortcut[] = [
+  { id: "sector17", label: "SECTOR 17 SELLADO", minutes: 2, when: "Acto 1 · MTZ-1.10" },
+  { id: "bloqueo", label: "BLOQUEO DE SEGURIDAD", minutes: 1, when: "Acto 4 · MATRIZ ataca" },
+  { id: "sobrecarga", label: "SOBRECARGA DEL REACTOR", minutes: 10, when: "Acto 5 · huida" },
+  { id: "oxigeno", label: "OXÍGENO", minutes: 15, when: "Acto 5 · tormenta: +5 por bombona, −1 por cada 10 min de retraso, mínimo 10" },
+];
+
+/** Minutos de oxígeno del acto 5 según las bombonas que lleven y el retraso. */
+export function oxygenMinutes(bombonas: number, delayMin: number): number {
+  return Math.max(10, 15 + 5 * bombonas - Math.floor(delayMin / 10));
 }
 
 export interface GuideAccelerator {
@@ -152,6 +175,7 @@ export const GUIDE: GuideAct[] = [
         steps: ["Nervios 1/1D6. PRV-S3 a Sasha.", "Diario de Vey (47 y 52) y cortador térmico: asígnalo.", "MTZ-1.10 y cuenta atrás de 2 minutos en la TV."],
         messages: ["PRV-S3", "MTZ-1.10"],
         docs: ["DOC-10"],
+        countdown: "sector17",
       },
       {
         id: "1-A4", code: "A4", title: "El laboratorio y el apagón", anchor: true, minutes: 10, zone: "e_laboratorio",
@@ -309,6 +333,7 @@ export const GUIDE: GuideAct[] = [
         id: "4-A2", code: "A2", title: "MATRIZ ataca", anchor: true, minutes: 5, zone: "pasillo_b",
         steps: ["MTZ-4.03 con el apellido de quien está solo en la cubierta B.", "Cuenta atrás de 60 segundos en la TV.", "Fuera: código, kit o Mecánica. Dentro: bolsa de oxígeno (MEM-09) o CON."],
         messages: ["MTZ-4.03", "MEM-09"],
+        countdown: "bloqueo",
       },
       {
         id: "4-A3", code: "A3", title: "La revelación", anchor: true, minutes: 3,
@@ -351,6 +376,7 @@ export const GUIDE: GuideAct[] = [
         ],
         messages: ["MTZ-5.01", "MTZ-5.02", "MEM-13"],
         carrier: 8,
+        countdown: "sobrecarga",
       },
       {
         id: "5-A2", code: "A2", title: "El octavo pasajero", anchor: true, minutes: 10, zone: "p_lanzadera",
@@ -370,6 +396,7 @@ export const GUIDE: GuideAct[] = [
         ],
         docs: ["DOC-20"],
         carrier: 9,
+        countdown: "oxigeno",
       },
       {
         id: "5-A5", code: "A5", title: "El Pozo 9", anchor: true, minutes: 8, zone: "p_pozo9",

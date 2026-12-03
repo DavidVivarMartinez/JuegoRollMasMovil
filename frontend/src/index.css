@@ -67,6 +67,27 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* En el ordenador, todo lo que se puede pulsar enseña la mano y se ilumina un poco al pasar por encima.
+   (Tailwind 4 deja los botones con el cursor normal.) */
+button:not(:disabled),
+[role="button"],
+select,
+summary,
+input[type="checkbox"],
+input[type="radio"],
+input[type="file"] {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover,
+  select:not(:disabled):hover {
+    filter: brightness(1.35);
+  }
+}
+
 /* Las zonas de interfaz no se seleccionan ni muestran el menú de copiar al mantener pulsado */
 header,
 nav,

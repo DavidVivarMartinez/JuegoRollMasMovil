@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ItemInput } from "../lib/api";
 import { ensureScene } from "../lib/display";
-import { ACT3_MISSIONS, CARRIER_STEPS, delayEffects, GUIDE, type GuideAct, type GuideScene } from "../lib/guide";
+import {
+  ACT3_MISSIONS,
+  CARRIER_STEPS,
+  COUNTDOWN_SHORTCUTS,
+  delayEffects,
+  GUIDE,
+  oxygenMinutes,
+  type GuideAct,
+  type GuideScene,
+} from "../lib/guide";
 import { BANK_BY_CODE, MESSAGE_BANK, SENDER_FOR_KIND, fillSurname, surnameOf, type BankMessage } from "../lib/messageBank";
 import type {
   DisplayState,
@@ -18,6 +27,9 @@ import { clockElapsedMs, formatClock, useNow, VARIANT_LABEL, ZONE_ASPECT } from 
 import { Badge, Chip } from "./ContentManagers";
 import { ZoneItemRow } from "./TableControl";
 import { crewLabel } from "../lib/crew";
+import QuickRefSheet from "./QuickRefSheet";
+import RulesSheet from "./RulesSheet";
+import Icon from "./Icon";
 
 /** Estado de la guía en este dispositivo: acto, temporizador del acto, retraso acumulado y lo ya hecho. */
 interface GuideState {
@@ -87,6 +99,7 @@ export default function MasterGuide({
   onUpdateFile,
   onUpdateMission,
   onSend,
+  onCountdown,
   onResetSession,
   onClose,
 }: {
@@ -104,6 +117,8 @@ export default function MasterGuide({
   onUpdateFile: (id: number, patch: { status?: FileStatus }) => void;
   onUpdateMission: (id: number, patch: { status?: MissionStatus }) => void;
   onSend: (input: SendInput) => Promise<boolean>;
+  /** lanza la cuenta atrás común (TV y móviles) */
+  onCountdown: (label: string, seconds: number) => void;
   /** reinicia la partida en el servidor; devuelve si salió bien */
   onResetSession: () => Promise<boolean>;
   onClose: () => void;
@@ -113,6 +128,8 @@ export default function MasterGuide({
   const [bankFilter, setBankFilter] = useState<"ALL" | BankMessage["kind"]>("MTZ");
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmGame, setConfirmGame] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+  const [showRef, setShowRef] = useState(false);
   const [resetting, setResetting] = useState(false);
   const now = useNow(1000);
 
@@ -237,16 +254,33 @@ export default function MasterGuide({
   return (
     <div className="fixed inset-0 z-30 flex flex-col bg-term-bg text-term-green">
       <header className="safe-top shrink-0 border-b border-term-line">
-        <div className="flex items-center gap-3 px-4 py-2.5">
+        <div className="flex items-center gap-2 px-4 py-2.5">
           <button type="button" onClick={onClose} className="flex h-11 shrink-0 items-center rounded border border-term-line px-3 text-[11px] tracking-widest text-term-dim">
             ← PANEL
           </button>
           <div className="min-w-0 flex-1">
             <div className="text-[10px] tracking-[0.3em] text-term-dim">GUÍA DEL MÁSTER</div>
-            <div className="truncate text-base font-bold leading-tight">
+            <div className="text-base font-bold leading-tight">
               ACTO {act.n} · {act.title.toUpperCase()}
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowRef(true)}
+            aria-label="Consulta rápida"
+            title="Consulta rápida"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-term-line text-term-dim active:bg-white/10"
+          >
+            <Icon name="lookup" className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRules(true)}
+            aria-label="Reglas"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-term-line text-term-dim active:bg-white/10"
+          >
+            <Icon name="rules" className="h-5 w-5" />
+          </button>
         </div>
         <div className="flex gap-1.5 overflow-x-auto px-4 pb-2.5">
           {GUIDE.map((a) => (
@@ -400,6 +434,8 @@ export default function MasterGuide({
                 players={players}
                 items={items}
                 onAssignItem={onAssignItem}
+                countdowns={countdownOptions(s, delayMin)}
+                onCountdown={onCountdown}
               />
             ))}
           </div>
@@ -519,6 +555,9 @@ export default function MasterGuide({
         </Block>
       </div>
 
+      {showRules && <RulesSheet audience="master" onClose={() => setShowRules(false)} />}
+      {showRef && <QuickRefSheet players={players} items={items} zones={zones} onClose={() => setShowRef(false)} />}
+
       {composer && (
         <Composer
           key={composer.code}
@@ -541,6 +580,19 @@ export default function MasterGuide({
       )}
     </div>
   );
+}
+
+/** Botones de cuenta atrás de una escena; el oxígeno sale ya calculado para 0, 1 o 2 bombonas con el retraso actual. */
+function countdownOptions(scene: GuideScene, delayMin: number): { text: string; label: string; minutes: number }[] {
+  const c = COUNTDOWN_SHORTCUTS.find((x) => x.id === scene.countdown);
+  if (!c) return [];
+  if (c.id === "oxigeno") {
+    return [0, 1, 2].map((b) => {
+      const minutes = oxygenMinutes(b, delayMin);
+      return { text: `CUENTA ATRÁS · OXÍGENO · ${minutes} MIN · ${b} BOMBONA${b === 1 ? "" : "S"}`, label: c.label, minutes };
+    });
+  }
+  return [{ text: `CUENTA ATRÁS · ${c.label} · ${c.minutes} MIN`, label: c.label, minutes: c.minutes }];
 }
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
@@ -595,6 +647,8 @@ function SceneCard({
   players,
   items,
   onAssignItem,
+  countdowns,
+  onCountdown,
 }: {
   scene: GuideScene;
   open: boolean;
@@ -621,6 +675,8 @@ function SceneCard({
   players: PlayerOverview[];
   items: Item[];
   onAssignItem: (input: ItemInput) => void;
+  countdowns: { text: string; label: string; minutes: number }[];
+  onCountdown: (label: string, seconds: number) => void;
 }) {
   const [open, setOpen] = useState(initialOpen);
   const step = carrierStep !== undefined ? CARRIER_STEPS[carrierStep] : undefined;
@@ -686,6 +742,16 @@ function SceneCard({
             )}
             {(scene.messages ?? []).map((c) => (
               <MsgChip key={c} code={c} sent={!!sent[c]} onClick={() => onMessage(c)} />
+            ))}
+            {countdowns.map((c) => (
+              <button
+                key={c.text}
+                type="button"
+                onClick={() => onCountdown(c.label, c.minutes * 60)}
+                className="min-h-[34px] rounded border border-term-amber px-2 text-[10px] tracking-widest text-term-amber"
+              >
+                {c.text}
+              </button>
             ))}
             {step && (
               <button

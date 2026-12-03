@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate } from "react-router-dom";
 import AccessCodes from "../components/AccessCodes";
 import MasterGuide, { type SendInput } from "../components/MasterGuide";
+import RulesSheet from "../components/RulesSheet";
+import CrtPortrait from "../components/CrtPortrait";
+import { portraitUrl } from "../lib/portraits";
 import { crewLabel } from "../lib/crew";
 import TableControl from "../components/TableControl";
 import BottomNav, { type NavItem } from "../components/BottomNav";
@@ -61,7 +64,7 @@ interface FeedItem {
   tone: "green" | "red" | "cyan" | "amber" | "dim";
 }
 
-const SENDER_PRESETS = ["SISTEMA", "CORPORACIÓN", "NEXUS-7", "CONTROL DE TIERRA", "DESCONOCIDO"];
+const SENDER_PRESETS = ["MATRIZ", "SISTEMA", "CORPORACIÓN", "EREBUS", "NEXUS-7", "···"];
 const SESSION_STATUSES: SessionStatus[] = ["LOBBY", "RUNNING", "PAUSED", "FINISHED"];
 const SECTOR_STATUSES: SectorStatus[] = ["UNKNOWN", "OPEN", "LOCKED", "QUARANTINE", "DANGER", "DESTROYED"];
 const SECTOR_CHIP_TONE: Record<SectorStatus, "green" | "red" | "cyan" | "amber" | "dim"> = {
@@ -139,6 +142,7 @@ export default function MasterPanel() {
   const sessionId = session?.sessionId ?? "";
 
   const [view, setView] = useState<View>("crew");
+  const [showRules, setShowRules] = useState(false);
   const viewRef = useRef<View>("crew");
   viewRef.current = view;
   const [unseenLog, setUnseenLog] = useState(0);
@@ -551,6 +555,14 @@ export default function MasterPanel() {
           </button>
           <button
             type="button"
+            onClick={() => setShowRules(true)}
+            aria-label="Reglas"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-term-line text-term-dim active:bg-white/10"
+          >
+            <Icon name="rules" className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
             onClick={() => void resync()}
             aria-label="Recargar"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-term-line text-term-dim active:bg-white/10"
@@ -742,6 +754,8 @@ export default function MasterPanel() {
 
       <BottomNav items={navItems} active={view} onSelect={(key) => setView(key as View)} className="lg:hidden" />
 
+      {showRules && <RulesSheet audience="master" onClose={() => setShowRules(false)} />}
+
       {view === "guide" && (
         <MasterGuide
           players={players}
@@ -758,6 +772,11 @@ export default function MasterPanel() {
           onUpdateFile={(id, patch) => void updateFile(id, patch)}
           onUpdateMission={(id, patch) => void updateMission(id, patch)}
           onSend={sendFromGuide}
+          onCountdown={(label, seconds) =>
+            void guard(async () => {
+              applySession(await api.master.startCountdown(label, seconds));
+            }, `CUENTA ATRÁS: ${label}`).catch(() => undefined)
+          }
           onResetSession={async () => {
             try {
               await api.master.resetSession();
@@ -864,6 +883,9 @@ function PlayerCard({
   return (
     <section className="rounded border border-term-line bg-term-panel p-3">
       <header className="flex items-start justify-between gap-2">
+        {portraitUrl(p.player.characterCode) && (
+          <CrtPortrait src={portraitUrl(p.player.characterCode)!} alt={p.player.characterName ?? p.player.name} className="w-14" />
+        )}
         <div className="min-w-0 flex-1">
           <div className="text-base font-bold">
             {p.player.characterName ?? p.player.name}
@@ -898,9 +920,10 @@ function PlayerCard({
                 setDraftName(p.player.name);
                 setEditingName(true);
               }}
-              className="mt-0.5 block text-left text-[9px] tracking-wider text-term-dim underline decoration-dotted underline-offset-2"
+              className="mt-0.5 block text-left tracking-wider text-term-dim underline decoration-dotted underline-offset-2"
             >
-              CAMBIAR NOMBRE DEL JUGADOR
+              {/* el tamaño va en el span: la regla global «button { font: inherit }» pisa el de las utilidades */}
+              <span className="text-[9px]">CAMBIAR NOMBRE DEL JUGADOR</span>
             </button>
           )}
         </div>
