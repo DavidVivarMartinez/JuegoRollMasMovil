@@ -117,7 +117,7 @@ export default function PlayerTerminal() {
   const [clockOffset, setClockOffset] = useState(0);
 
   useWakeLock(); // pantalla encendida durante la partida
-  useKeepAlive(); // evita que el backend gratuito de Render se duerma mientras hay un terminal abierto
+  useKeepAlive(); // evita que el backend se duerma por inactividad mientras hay un terminal abierto
 
   const showToast = useCallback((text: string) => {
     setToast(text);

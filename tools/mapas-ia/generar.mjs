@@ -10,7 +10,7 @@
  *   node tools/mapas-ia/generar.mjs --subir salida/corredor-42.png --nombre "Corredor principal"
  *       sube una imagen ya generada (pide el código del máster con ECLIPSE_MASTER_CODE)
  *
- * Opciones: --comfy http://127.0.0.1:8188   --api https://protocolo-eclipse-api.onrender.com
+ * Opciones: --comfy http://127.0.0.1:8188   --api <URL del backend> (o ECLIPSE_API_URL; por defecto, el local)
  *           --modelo dDBattlemapsSDXL10_upscaleV10.safetensors   --pasos 30   --salida tools/mapas-ia/salida
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -29,7 +29,7 @@ const opt = (name, def) => {
   return v;
 };
 const comfy = opt("comfy", "http://127.0.0.1:8188");
-const api = opt("api", "https://protocolo-eclipse-api.onrender.com");
+const api = opt("api", process.env.ECLIPSE_API_URL || "http://localhost:8090").replace(/\/+$/, "");
 const modelo = opt("modelo", "dDBattlemapsSDXL10_upscaleV10.safetensors");
 const pasos = Number(opt("pasos", "30"));
 const variantes = Number(opt("variantes", "1"));

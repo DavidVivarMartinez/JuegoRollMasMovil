@@ -1,7 +1,7 @@
 /**
  * Dónde está el backend.
  * - Vacío (desarrollo): mismo origen; el proxy de Vite reenvía /api y /ws al backend local.
- * - VITE_API_URL (Netlify): URL pública del backend en Render, p. ej. https://eclipse-backend.onrender.com
+ * - VITE_API_URL (Netlify): URL pública del backend, p. ej. https://tu-backend.example.com
  */
 const raw = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").trim();
 export const API_BASE = raw.replace(/\/+$/, "");

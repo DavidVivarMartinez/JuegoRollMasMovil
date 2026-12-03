@@ -64,7 +64,7 @@ y el catálogo en `game.zones` de `game-content.yml`. Los escenarios empiezan si
 ### Cargar el contenido nuevo en una partida que ya existe
 
 El contenido solo se carga en una partida vacía. Para cambiarlo en una base de datos que ya tiene partida, arranca una vez
-con `APP_SEED_RELOAD_CONTENT=true` (en Render: Environment). Borra misiones, objetos y archivos, los vuelve a crear desde
+con `APP_SEED_RELOAD_CONTENT=true` (en las variables de entorno del host del backend). Borra misiones, objetos y archivos, los vuelve a crear desde
 `game-content.yml`, pone a cada personaje el nombre de `app.seed.players` y su infección a cero. Los códigos de acceso y los
 mensajes se conservan. Después quita la variable para que no se repita en cada arranque.
 
@@ -235,41 +235,48 @@ suscripción no permitida.
 Cada evento llega como `{ "type": "...", "payload": {...}, "ts": "..." }`. Al reconectar, el cliente vuelve a pedir
 `/api/player/me` y `/api/player/messages` y descarta duplicados por id.
 
-## Despliegue: backend en Render, frontend en Netlify
+## Despliegue: frontend y base de datos en Netlify
 
-El repositorio ya trae todo lo necesario: `render.yaml` (Blueprint con el servicio Docker y un PostgreSQL),
-`backend/Dockerfile`, el perfil `prod` y `netlify.toml`. El móvil habla con Render directamente para `/api` y `/ws`
-(Netlify no reenvía WebSockets), por eso el frontend necesita la URL del backend al compilar.
+El frontend se publica en Netlify (`netlify.toml`) y la base de datos es **Netlify DB** (PostgreSQL de Neon, creado desde
+Netlify). El backend es una aplicación Spring Boot con WebSocket: Netlify no ejecuta ese tipo de servicio, así que va en
+un host que arranque contenedores Docker (`backend/Dockerfile`, perfil `prod`). El móvil habla directamente con el
+backend para `/api` y `/ws` (Netlify no reenvía WebSockets), por eso el frontend necesita su URL al compilar.
 
-### 1. Backend en Render
+### 1. Base de datos: Netlify DB
 
-1. Abre https://render.com/deploy?repo=https://github.com/DavidVivarMartinez/JuegoRollMasMovil (equivale a
-   **New → Blueprint** con este repositorio) y acepta `render.yaml`.
-2. Solo pide un **Blueprint Name**: es una etiqueta, pon cualquiera (por ejemplo `protocolo-eclipse`). Pulsa **Apply**.
-3. Render crea la base de datos y el backend. El primer arranque tarda unos minutos (compila la imagen). Cuando el health check esté en verde,
-   la URL será `https://protocolo-eclipse-api.onrender.com` (o con sufijo si el nombre estaba cogido). Apúntala.
-4. Comprueba `https://protocolo-eclipse-api.onrender.com/actuator/health` → `{"status":"UP"}`.
+1. En el sitio de Netlify, activa **Netlify DB** (extensión Neon). También se puede con `npx netlify db init`.
+2. Netlify guarda la conexión en las variables `NETLIFY_DATABASE_URL` (con pool) y `NETLIFY_DATABASE_URL_UNPOOLED`
+   (directa). Copia el valor de la **directa**: `postgresql://usuario:clave@host/base?sslmode=require`.
+3. Si la base de datos la creó Netlify sin cuenta de Neon, **reclámala** (*Claim database*) desde el panel de Netlify:
+   las que no se reclaman se borran a los pocos días.
 
-Notas:
-- El plan **free** se apaga tras 15 minutos sin tráfico y tarda ~1 minuto en despertar. La web hace un ping cada
-  4 minutos mientras hay un terminal abierto, así que durante la partida no se duerme; aun así, para el día de la
-  partida es más seguro pasarlo a **starter** (7 $/mes, se puede volver a free después). Abre el panel del máster
-  un par de minutos antes de empezar.
-- El PostgreSQL gratuito de Render **caduca a los 30 días** y se borra. Para algo duradero usa Neon (gratis):
-  en el servicio de Render define `SPRING_DATASOURCE_URL=jdbc:postgresql://<host>/<db>?sslmode=require`,
-  `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`, y elimina las variables `DB_*`.
-- `FRONTEND_ORIGIN` vale `https://nexus-7-terminal.netlify.app`, el sitio de Netlify. Es lo que permite
-  CORS y el WebSocket desde el frontend; si cambias el nombre del sitio, cámbialo también en Render.
+Las tablas las crea Flyway en el primer arranque del backend; no hay que preparar nada a mano.
 
-### 2. Frontend en Netlify
+### 2. Backend
+
+1. Despliega `backend/` con su `Dockerfile` en el host que uses.
+2. Variables de entorno:
+   - `SPRING_PROFILES_ACTIVE=prod`
+   - `NETLIFY_DATABASE_URL_UNPOOLED=<la URL del paso anterior>`. Se pega tal cual: el backend la convierte a JDBC y saca
+     de ella el usuario y la clave. También acepta `NETLIFY_DATABASE_URL` o `DATABASE_URL`, o las de Spring de siempre
+     (`SPRING_DATASOURCE_URL` en formato `jdbc:postgresql://...`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`).
+   - `FRONTEND_ORIGIN` solo si el frontend no está en `https://nexus-7-terminal.netlify.app` (ese ya está permitido
+     para CORS y WebSocket).
+   - `PORT` si el host no lo define (por defecto, 8090).
+3. Comprueba `https://<tu-backend>/actuator/health` → `{"status":"UP"}`.
+
+Si el host apaga el servicio cuando no hay tráfico, la web hace un ping cada 4 minutos mientras hay un terminal abierto,
+así que durante la partida no se duerme. Abre el panel del máster un par de minutos antes de empezar.
+
+### 3. Frontend en Netlify
 
 1. En Netlify: **Add new site → Import an existing project**, elige el repositorio. `netlify.toml` ya fija
    `base = frontend`, `npm run build` y `publish = dist`.
-2. Antes del primer deploy, en **Site configuration → Environment variables** añade
-   `VITE_API_URL = https://protocolo-eclipse-api.onrender.com` (sin barra final).
+2. En **Site configuration → Environment variables** añade `VITE_API_URL = https://<tu-backend>` (sin barra final).
 3. Deploy. La web queda en `https://nexus-7-terminal.netlify.app` con HTTPS real: los móviles pueden instalarla desde
    «Añadir a pantalla de inicio» sin avisos, también en iPhone.
-4. Si cambias el nombre del sitio o pones dominio propio, actualiza `FRONTEND_ORIGIN` en Render.
+4. Si cambias el nombre del sitio o pones dominio propio, define `FRONTEND_ORIGIN` en el backend. Si cambia la URL del
+   backend, cambia `VITE_API_URL` y vuelve a publicar: la URL queda grabada en la web al compilar.
 
 ### Alternativa: todo en un solo host
 

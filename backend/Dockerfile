@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# Imagen del backend para Render (o cualquier host Docker).
-# El plan gratuito de Render da ~0.1 CPU: sin ayudas, Spring tarda varios minutos en arrancar. Por eso:
+# Imagen del backend para cualquier host Docker.
+# En máquinas pequeñas (~0.1 CPU), sin ayudas, Spring tarda varios minutos en arrancar. Por eso:
 #  - el jar se extrae por capas y se genera una caché de clases (CDS) con un arranque de entrenamiento;
 #  - el JIT se limita al compilador rápido (C1), que en una CPU tan pequeña arranca mucho antes.
 

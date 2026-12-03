@@ -1,5 +1,5 @@
 # Netlify: frontend estatico. Configura VITE_API_URL en Site settings > Environment variables
-# con la URL del backend en Render (sin barra final), p. ej. https://protocolo-eclipse-api.onrender.com
+# con la URL publica del backend (sin barra final). La base de datos es Netlify DB (ver README, "Despliegue").
 
 [build]
   base = "frontend"

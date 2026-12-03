@@ -29,6 +29,8 @@ Para desinstalar basta con borrar la carpeta `C:\Users\david\ComfyUI_windows_por
    ```bash
    ECLIPSE_MASTER_CODE=<código del máster> node tools/mapas-ia/generar.mjs --subir tools/mapas-ia/salida/corredor-1234.png --nombre "Corredor principal"
    ```
+   Sube al backend local (`http://localhost:8090`). Para subir a la partida publicada, añade `--api <URL del backend>`
+   o define `ECLIPSE_API_URL`.
    También puedes subirla a mano desde **MESA → SUBIR MAPA**.
 
    Avisos: subir entra como máster, así que cierra la sesión del máster en otros dispositivos (vuelve a meter el código).
