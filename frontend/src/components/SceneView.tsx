@@ -206,7 +206,13 @@ export default function SceneView({
           ref={boxRef}
           data-role="scene"
           className="relative select-none overflow-hidden"
-          style={{ width: size.w, height: size.h, touchAction: interactive ? "none" : undefined }}
+          style={{
+            width: size.w,
+            height: size.h,
+            touchAction: interactive ? "none" : undefined,
+            // en el ordenador: pincel para la niebla, mano para mover fichas
+            cursor: interactive ? (tool === "fog" ? "crosshair" : "pointer") : undefined,
+          }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
