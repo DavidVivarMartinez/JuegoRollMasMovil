@@ -352,6 +352,34 @@ test("las voces: el privado lleva su audio y la TV recibe la orden de sonar", as
   assert.equal(wrong.audio, null, "un nombre de audio raro no llega a la TV");
 });
 
+test("dos másteres con el mismo código a la vez y su canal de notas", async () => {
+  // el segundo dispositivo del máster entra sin echar al primero
+  await join("master2", "ECLIPSE-MASTER");
+  assert.equal((await call("GET", "/api/master/overview", { as: "master" })).status, 200, "el primer máster sigue dentro");
+  assert.equal((await call("GET", "/api/master/overview", { as: "master2" })).status, 200);
+  // un jugador sigue igual: entrar en otro sitio echa al anterior
+  const before = tokens.eng;
+  await join("eng2", "ING-7731");
+  assert.equal((await call("GET", "/api/player/me", { as: before })).status, 401, "el móvil anterior del jugador sale");
+  tokens.eng = tokens.eng2;
+
+  const after = await cursorOf("master");
+  const sent = await call("POST", "/api/master/notes", { as: "master2", json: { author: "narrador", text: "Necesito dos minutos" } });
+  assert.equal(sent.status, 201);
+  assert.equal(sent.data.author, "NARRADOR");
+  const evs = await eventsOf("master", after);
+  assert.ok(evs.some((e) => e.type === "MASTER_NOTE" && e.payload.text === "Necesito dos minutos"), "el otro máster recibe la nota");
+  const notes = (await call("GET", "/api/master/notes", { as: "master" })).data;
+  assert.deepEqual(notes.map((n: any) => n.text), ["Necesito dos minutos"]);
+  assert.equal((await call("GET", "/api/master/notes", { as: "eng" })).status, 403, "los jugadores no ven las notas");
+  assert.equal((await call("POST", "/api/master/notes", { as: "master", json: { text: "   " } })).status, 400);
+
+  // si sale el segundo, el primero sigue
+  assert.equal((await call("POST", "/api/session/leave", { as: "master2" })).status, 204);
+  assert.equal((await call("GET", "/api/master/overview", { as: "master2" })).status, 401);
+  assert.equal((await call("GET", "/api/master/overview", { as: "master" })).status, 200);
+});
+
 test("reiniciar la partida la deja como nueva y avisa a todas las pantallas", async () => {
   const cursors = { eng: await cursorOf("eng"), tv: await cursorOf("tv") };
   assert.equal((await call("POST", "/api/master/session/reset", { as: "master" })).status, 204);
@@ -360,6 +388,7 @@ test("reiniciar la partida la deja como nueva y avisa a todas las pantallas", as
   assert.ok(overview.players.every((p: any) => p.state.infection === 0 && !p.state.fakeBiometrics));
   assert.ok(!overview.missions.some((m: any) => m.title === "Aún no"));
   assert.deepEqual((await call("GET", "/api/master/messages", { as: "master" })).data, []);
+  assert.deepEqual((await call("GET", "/api/master/notes", { as: "master" })).data, [], "las notas de los másteres también se borran");
   assert.equal((await call("GET", "/api/display/bootstrap", { as: "tv" })).data.state.scene, "STATION");
   assert.deepEqual((await eventsOf("eng", cursors.eng)).map((e) => e.type), ["RESET"]);
   assert.ok((await eventsOf("tv", cursors.tv)).some((e) => e.type === "RESET"));

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import AccessCodes from "../components/AccessCodes";
+import MasterChat, { ALIAS_KEY, ChatButton } from "../components/MasterChat";
 import MasterGuide, { type SendInput } from "../components/MasterGuide";
 import QuickRefSheet from "../components/QuickRefSheet";
 import RulesSheet from "../components/RulesSheet";
@@ -18,6 +19,7 @@ import StationMap, { MapLegend, SECTOR_TONE } from "../components/StationMap";
 import StatusDot from "../components/StatusDot";
 import { api, ApiError, type FileInput, type ItemInput, type MissionInput } from "../lib/api";
 import { clearSession, loadSession } from "../lib/auth";
+import { notify } from "../lib/notify";
 import { useRealtime } from "../lib/realtime";
 import { useWakeLock } from "../lib/wakeLock";
 import {
@@ -33,6 +35,7 @@ import {
   type Item,
   type DisplayState,
   type MapImage,
+  type MasterNote,
   type Message,
   type MessageType,
   type Mission,
@@ -144,6 +147,29 @@ export default function MasterPanel() {
   const [view, setView] = useState<View>("crew");
   const [showRules, setShowRules] = useState(false);
   const [showRef, setShowRef] = useState(false);
+  // canal de notas entre másteres
+  const [notes, setNotes] = useState<MasterNote[]>([]);
+  const [showChat, setShowChat] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [alias, setAliasState] = useState<string>(() => {
+    try {
+      return localStorage.getItem(ALIAS_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const setAlias = (a: string) => {
+    setAliasState(a);
+    try {
+      localStorage.setItem(ALIAS_KEY, a);
+    } catch {
+      /* sin almacenamiento: dura lo que la página */
+    }
+  };
+  const aliasRef = useRef(alias);
+  aliasRef.current = alias;
+  const showChatRef = useRef(showChat);
+  showChatRef.current = showChat;
   const [reloading, setReloading] = useState(false);
   const viewRef = useRef<View>("crew");
   viewRef.current = view;
@@ -184,19 +210,26 @@ export default function MasterPanel() {
     window.setTimeout(() => setError(null), 4000);
   }, []);
 
-  const showNotice = useCallback((text: string) => {
+  const showNotice = useCallback((text: string, ms = 2000) => {
     setNotice(text);
-    window.setTimeout(() => setNotice(null), 2000);
+    window.setTimeout(() => setNotice((n) => (n === text ? null : n)), ms);
   }, []);
+
+  const openChat = () => {
+    setShowChat(true);
+    setUnread(0);
+  };
 
   const resync = useCallback(async () => {
     try {
-      const [ov, msgs, acts, table] = await Promise.all([
+      const [ov, msgs, acts, table, masterNotes] = await Promise.all([
         api.master.overview(),
         api.master.messages(),
         api.master.actions(),
         api.display.bootstrap(),
+        api.master.notes(),
       ]);
+      setNotes(masterNotes);
       setOverview(ov);
       setOnline(new Set(ov.connected ?? []));
       setMaps(table.maps);
@@ -243,6 +276,18 @@ export default function MasterPanel() {
         case "MESSAGE":
           addItem(messageItem(event.payload as Message));
           break;
+        case "MASTER_NOTE": {
+          const note = event.payload as MasterNote;
+          setNotes((prev) => (prev.some((n) => n.id === note.id) ? prev : [...prev, note]));
+          if (note.author !== aliasRef.current) {
+            notify("message");
+            if (!showChatRef.current) {
+              setUnread((u) => u + 1);
+              showNotice(`${note.author}: ${note.text}`, 5000);
+            }
+          }
+          break;
+        }
         case "MESSAGE_READ":
           addItem(readItem(event.payload as Message));
           break;
@@ -565,6 +610,7 @@ export default function MasterPanel() {
             <Icon name="tv" className="h-5 w-5" />
             MESA
           </button>
+          <ChatButton unread={unread} onClick={() => openChat()} />
           <button
             type="button"
             onClick={() => setShowRef(true)}
@@ -787,6 +833,24 @@ export default function MasterPanel() {
       <BottomNav items={navItems} active={view} onSelect={(key) => setView(key as View)} className="lg:hidden" />
 
       {showRules && <RulesSheet audience="master" onClose={() => setShowRules(false)} />}
+      {showChat && (
+        <MasterChat
+          notes={notes}
+          alias={alias}
+          onAlias={setAlias}
+          onSend={async (text) => {
+            try {
+              const n = await api.master.sendNote(alias, text);
+              setNotes((prev) => (prev.some((x) => x.id === n.id) ? prev : [...prev, n]));
+              return true;
+            } catch (e) {
+              showError(e);
+              return false;
+            }
+          }}
+          onClose={() => setShowChat(false)}
+        />
+      )}
       {showRef && overview && (
         <QuickRefSheet players={overview.players} items={overview.items} zones={zones} onClose={() => setShowRef(false)} />
       )}
@@ -823,6 +887,8 @@ export default function MasterPanel() {
             }
           }}
           onClose={() => setView("crew")}
+          onOpenChat={() => openChat()}
+          chatUnread={unread}
         />
       )}
 
@@ -1177,3 +1243,4 @@ function MapEditor({ sectors, onUpdate }: { sectors: Sector[]; onUpdate: (code: 
     </div>
   );
 }
+

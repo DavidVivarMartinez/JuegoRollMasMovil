@@ -28,6 +28,7 @@ import { clockElapsedMs, formatClock, useNow, VARIANT_LABEL, ZONE_ASPECT } from 
 import { Badge, Chip } from "./ContentManagers";
 import { ZoneItemRow } from "./TableControl";
 import { crewLabel } from "../lib/crew";
+import { ChatButton } from "./MasterChat";
 import QuickRefSheet from "./QuickRefSheet";
 import RulesSheet from "./RulesSheet";
 import Icon from "./Icon";
@@ -105,6 +106,8 @@ export default function MasterGuide({
   onCountdown,
   onResetSession,
   onClose,
+  onOpenChat,
+  chatUnread = 0,
 }: {
   players: PlayerOverview[];
   files: GameFile[];
@@ -125,6 +128,9 @@ export default function MasterGuide({
   /** reinicia la partida en el servidor; devuelve si salió bien */
   onResetSession: () => Promise<boolean>;
   onClose: () => void;
+  /** abre el canal de notas entre másteres */
+  onOpenChat?: () => void;
+  chatUnread?: number;
 }) {
   const [st, setSt] = useState<GuideState>(loadState);
   const [composer, setComposer] = useState<BankMessage | null>(null);
@@ -272,6 +278,7 @@ export default function MasterGuide({
               ACTO {act.n} · {act.title.toUpperCase()}
             </div>
           </div>
+          {onOpenChat && <ChatButton unread={chatUnread} onClick={onOpenChat} />}
           <button
             type="button"
             onClick={() => setShowRef(true)}

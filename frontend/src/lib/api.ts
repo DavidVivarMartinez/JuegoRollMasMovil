@@ -14,6 +14,7 @@ import type {
   JoinResponse,
   MapImage,
   Me,
+  MasterNote,
   Message,
   MessageType,
   Mission,
@@ -163,6 +164,9 @@ export const api = {
   master: {
     overview: () => request<Overview>("GET", "/api/master/overview"),
     messages: () => request<Message[]>("GET", "/api/master/messages"),
+    /** Canal de notas entre másteres. */
+    notes: () => request<MasterNote[]>("GET", "/api/master/notes"),
+    sendNote: (author: string, text: string) => request<MasterNote>("POST", "/api/master/notes", { author, text }),
     send: (body: { recipientId: string | null; senderLabel: string; text: string; type: MessageType; audio?: string | null }) =>
       request<Message>("POST", "/api/master/messages", body),
     setModule: (playerId: string, module: GameModule, patch: { locked?: boolean; visible?: boolean }) =>

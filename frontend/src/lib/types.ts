@@ -310,6 +310,14 @@ export interface DisplayState {
   audio?: AudioCue | null;
 }
 
+/** Nota del canal entre másteres: los jugadores y la pantalla no la ven. */
+export interface MasterNote {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface AudioCue {
   clip: string;
   nonce: number;
