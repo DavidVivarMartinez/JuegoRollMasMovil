@@ -108,7 +108,7 @@ export const GUIDE: GuideAct[] = [
         id: "1-A1", code: "A1", title: "El despertar", anchor: true, minutes: 8, zone: "criosueno",
         steps: [
           "Pantalla en negro, luces bajas. Lee la apertura y cuenta hasta cinco.",
-          "Lee MTZ-1.01 con voz plana y mándalo también como texto.",
+          "MTZ-1.01: ponla en la TV con su voz grabada (o léela con voz plana) y mándala también como texto.",
           "Una cápsula no se abre: tirada de práctica (FUE o Mecánica).",
           "Garbanzo duerme encima de la cápsula del portador.",
           "Mientras se visten, PRV-A1 a Álex.",
@@ -119,7 +119,7 @@ export const GUIDE: GuideAct[] = [
         id: "1-A2", code: "A2", title: "La señal", anchor: true, minutes: 7, zone: "cocina",
         steps: [
           "Cada jugador presenta a su personaje contando qué hará con la paga.",
-          "Les interrumpe MTZ-1.02. Lee la señal recortada (DOC-02) con sus silencios.",
+          "Les interrumpe MTZ-1.02. Pon la señal recortada (▶ DOC-02 EN LA TV) o léela con sus silencios.",
           "Desbloquea DOC-02 y saca DOC-01 en la TV como mensaje.",
           "Si protestan, MTZ-1.03. PRV-S1 a Sasha.",
           "Cierra con MTZ-1.04.",
@@ -182,7 +182,7 @@ export const GUIDE: GuideAct[] = [
         steps: [
           "Geodas a 36 °C. Etiqueta (DOC-13) y diario de Vey (41 y 44).",
           "Mar en el cuarto del fondo: PRV-D2 a Dani, Nervios 1/1D6. Tableta de Mar: asígnala.",
-          "La cámara se abre: lee el ataque a Castellanos y MTZ-1.08. Apagón en la TV.",
+          "La cámara se abre: lee el ataque a Castellanos y pon MTZ-1.08. Apagón en la TV.",
           "CON a todos; Nervios 0/1D6 al despertar.",
           "Portador: 5 %, biometría falsa y PRV-P1.",
           "MTZ-1.09 y la luz de emergencia del laboratorio.",

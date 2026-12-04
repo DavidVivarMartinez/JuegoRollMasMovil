@@ -329,6 +329,29 @@ test("lo que leen los jugadores no da pistas de la criatura", async () => {
   assert.ok(!banned.test(JSON.stringify(me.items ?? [])), "el inventario de Noa da pistas");
 });
 
+test("las voces: el privado lleva su audio y la TV recibe la orden de sonar", async () => {
+  const sent = await call("POST", "/api/master/messages", {
+    as: "master",
+    json: { recipientId: ids.eng, text: "La carga especial está a bordo.", senderLabel: "MATRIZ", type: "SYSTEM", audio: "MTZ-3.04" },
+  });
+  assert.equal(sent.status, 201);
+  assert.equal(sent.data.audio, "MTZ-3.04");
+  const mine = (await call("GET", "/api/player/messages", { as: "eng" })).data;
+  assert.equal(mine.find((m: any) => m.id === sent.data.id).audio, "MTZ-3.04");
+  const plain = await call("POST", "/api/master/messages", { as: "master", json: { text: "Sin voz" } });
+  assert.equal(plain.data.audio, null);
+  const bad = await call("POST", "/api/master/messages", { as: "master", json: { text: "x", audio: "../../etc/passwd" } });
+  assert.equal(bad.status, 400);
+
+  const boot = (await call("GET", "/api/display/bootstrap", { as: "master" })).data;
+  const cue = { clip: "MTZ-2.02_okafor", nonce: 1733300000000 };
+  const saved = (await call("PUT", "/api/master/display", { as: "master", json: { ...boot.state, rev: "voz", audio: cue } })).data;
+  assert.deepEqual(saved.audio, cue);
+  assert.deepEqual((await call("GET", "/api/display/bootstrap", { as: "tv" })).data.state.audio, cue);
+  const wrong = (await call("PUT", "/api/master/display", { as: "master", json: { ...saved, audio: { clip: "a b/c", nonce: 5 } } })).data;
+  assert.equal(wrong.audio, null, "un nombre de audio raro no llega a la TV");
+});
+
 test("reiniciar la partida la deja como nueva y avisa a todas las pantallas", async () => {
   const cursors = { eng: await cursorOf("eng"), tv: await cursorOf("tv") };
   assert.equal((await call("POST", "/api/master/session/reset", { as: "master" })).status, 204);

@@ -235,6 +235,14 @@ ALTER TABLE map_image ADD COLUMN complete BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE display_state ALTER COLUMN state_json TYPE TEXT;
 `,
   },
+  {
+    version: 6,
+    // Voces grabadas: un mensaje puede llevar el nombre de su audio (frontend/public/audio/<audio>.mp3)
+    // para que suene en el móvil del destinatario.
+    sql: `
+ALTER TABLE message ADD COLUMN audio VARCHAR(48);
+`,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -13,6 +13,7 @@ import StationMap, { MapLegend, SECTOR_TONE } from "../components/StationMap";
 import StatusDot from "../components/StatusDot";
 import { api, ApiError } from "../lib/api";
 import { clearSession, loadSession } from "../lib/auth";
+import { CLIPS, installAudioUnlock, playLocal } from "../lib/audio";
 import { notify, primeAudio } from "../lib/notify";
 import { useRealtime } from "../lib/realtime";
 import { useWakeLock } from "../lib/wakeLock";
@@ -107,6 +108,9 @@ export default function PlayerTerminal() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [tab, setTab] = useState<Tab>("DIRECT");
   const [flash, setFlash] = useState<Message | null>(null);
+  /** voz que el móvil no dejó sonar sola: se ofrece un botón para escucharla */
+  const [voicePending, setVoicePending] = useState<string | null>(null);
+  useEffect(() => installAudioUnlock(), []);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
@@ -158,7 +162,16 @@ export default function PlayerTerminal() {
         case "MESSAGE": {
           const msg = event.payload as Message;
           setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
-          notify(msg.type === "ALERT" ? "alert" : "message");
+          if (msg.audio) {
+            // la voz suena sola; si el móvil no deja, se pide un toque
+            const clip = msg.audio;
+            void playLocal(clip).then((ok) => {
+              setVoicePending(ok ? null : clip);
+              if (!ok) notify("message");
+            });
+          } else {
+            notify(msg.type === "ALERT" ? "alert" : "message");
+          }
           if (msg.type === "ALERT") setFlash(msg);
           break;
         }
@@ -443,6 +456,19 @@ export default function PlayerTerminal() {
       <BottomNav items={navItems} active={tab} onSelect={(key) => setTab(key as Tab)} />
 
       {flash && <AlertFlash message={flash} onDismiss={() => setFlash(null)} />}
+      {voicePending && (
+        <button
+          type="button"
+          onClick={() => {
+            const clip = voicePending;
+            setVoicePending(null);
+            void playLocal(clip);
+          }}
+          className="fixed inset-x-4 bottom-24 z-40 min-h-[52px] rounded border-2 border-term-cyan bg-term-bg/95 px-4 text-term-cyan shadow-lg"
+        >
+          <span className="text-[13px] tracking-widest">▶ MENSAJE DE VOZ · TOCA PARA ESCUCHAR</span>
+        </button>
+      )}
       {toast && (
         <div className="pointer-events-none fixed inset-x-4 bottom-20 z-40 rounded border border-term-amber bg-term-bg/95 px-3 py-2 text-center text-xs tracking-widest text-term-amber">
           {toast}
@@ -617,6 +643,17 @@ function FileBrowser({ files, onToast }: { files: GameFile[]; onToast: (t: strin
             </div>
             <div className="mt-0.5 text-base font-bold leading-snug">{openFile.title}</div>
           </div>
+          {openFile.code && openFile.code in CLIPS && !corrupted && (
+            <div className="border-b border-term-line px-3 py-2">
+              <button
+                type="button"
+                onClick={() => void playLocal(openFile.code!)}
+                className="min-h-[44px] w-full rounded border border-term-cyan bg-term-cyan/10 px-3 text-term-cyan active:bg-white/10"
+              >
+                <span className="text-[12px] tracking-widest">▶ REPRODUCIR GRABACIÓN · {Math.round(CLIPS[openFile.code].seconds)} S</span>
+              </button>
+            </div>
+          )}
           <pre className={`whitespace-pre-wrap px-3 py-3 font-mono text-[13px] leading-relaxed ${corrupted ? "glitch text-term-green/80" : "text-term-green"}`}>
             {openFile.body ?? ""}
           </pre>
