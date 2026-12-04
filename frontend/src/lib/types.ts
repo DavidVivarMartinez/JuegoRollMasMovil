@@ -165,6 +165,8 @@ export interface Message {
   type: MessageType;
   createdAt: string;
   readAt: string | null;
+  /** grabación que acompaña al mensaje (frontend/public/audio/<audio>.mp3): suena en el móvil del destinatario */
+  audio?: string | null;
 }
 
 export interface PlayerState {
@@ -304,6 +306,13 @@ export interface DisplayState {
   variant?: string | null;
   /** reloj de la sesión (hora ficticia junto al REC); lo cambia solo el servidor */
   clock?: SessionClock | null;
+  /** última voz mandada a la TV: suena cuando cambia el nonce */
+  audio?: AudioCue | null;
+}
+
+export interface AudioCue {
+  clip: string;
+  nonce: number;
 }
 
 export interface SessionClock {

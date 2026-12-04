@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import SceneView from "../components/SceneView";
 import { api, ApiError } from "../lib/api";
 import { clearSession, loadSession } from "../lib/auth";
+import { installAudioUnlock, playLocal } from "../lib/audio";
 import { mapIdOf, sceneAspect, tokenFraction } from "../lib/display";
 import { isVideoType, useMapImage } from "../lib/mapImages";
 import { clockElapsedMs, formatClock, useNow, useZoneImage, zoneIdOf } from "../lib/zones";
@@ -106,6 +107,25 @@ export default function TvScreen() {
     return () => window.clearTimeout(idleTimer.current);
   }, []);
 
+  // voces: suena la grabación cuando el máster manda una nueva. Lo que ya estaba al cargar no se repite, y una orden
+  // más vieja que la última (otro móvil de máster que aún no se había enterado) tampoco: el nonce es la hora de la orden.
+  const lastNonce = useRef<number | undefined>(undefined);
+  const [needsTap, setNeedsTap] = useState<string | null>(null);
+  const cue = boot?.state?.audio ?? null;
+  useEffect(() => installAudioUnlock(), []);
+  useEffect(() => {
+    if (!boot) return;
+    const nonce = cue?.nonce ?? 0;
+    if (lastNonce.current === undefined || !cue || nonce <= lastNonce.current) {
+      lastNonce.current = Math.max(lastNonce.current ?? 0, nonce);
+      return;
+    }
+    lastNonce.current = nonce;
+    const clip = cue.clip;
+    void playLocal(clip).then((ok) => setNeedsTap(ok ? null : clip));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boot, cue?.nonce]);
+
   const state = boot?.state;
   const sceneKey = state?.scene ?? "NONE";
   const zoneId = zoneIdOf(sceneKey);
@@ -183,6 +203,18 @@ export default function TvScreen() {
         <div className="absolute bottom-3 left-3 z-40 rounded bg-black/80 px-2 py-1 text-xs tracking-widest text-term-red">
           SIN ENLACE · RECONECTANDO<span className="blink">_</span>
         </div>
+      )}
+      {needsTap && (
+        <button
+          type="button"
+          onClick={() => {
+            const clip = needsTap;
+            void playLocal(clip).then((ok) => setNeedsTap(ok ? null : clip));
+          }}
+          className="absolute inset-x-0 top-[8vh] z-50 mx-auto w-fit rounded border-2 border-term-amber bg-black/90 px-8 py-4 text-xl tracking-widest text-term-amber"
+        >
+          HAZ CLIC AQUÍ PARA ACTIVAR EL SONIDO
+        </button>
       )}
       {!fullscreen && hint && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[12vh] z-40 flex justify-center">

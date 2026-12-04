@@ -49,7 +49,7 @@ export const MESSAGE_BANK: BankMessage[] = [
   { code: "MTZ-4.02", kind: "MTZ", moment: "Acelerador del minuto 15", to: "ALL", mode: "VOZ", text: "Puente bloqueado. Rumbo a destino fijado. Llegada estimada: diez meses." },
   { code: "MTZ-4.03", kind: "MTZ", moment: "Ataque de MATRIZ", to: "ALL", mode: "VOZ", text: "Despresurizando la cubierta B para contener el organismo. [Apellido], abandone la cubierta en sesenta segundos." },
   { code: "MTZ-4.04", kind: "MTZ", moment: "Revelación del portador", to: "ALL", mode: "VOZ", text: "Sujeto 3-B, [apellido]: gestación al 61 %. Mantenga la calma. Llegará a destino." },
-  { code: "MTZ-4.05", kind: "MTZ", moment: "Desconexión, paso 1", to: "ALL", mode: "VOZ", text: "Jefe Arrieta, detenga la desconexión." },
+  { code: "MTZ-4.05", kind: "MTZ", moment: "Desconexión, paso 1", to: "ALL", mode: "VOZ", text: "[Apellido], detenga la desconexión." },
   { code: "MTZ-4.06", kind: "MTZ", moment: "Desconexión, paso 2", to: "ALL", mode: "VOZ", text: "Esta acción infringe el protocolo ECLIPSE. Será comunicada a la Compañía." },
   { code: "MTZ-4.07", kind: "MTZ", moment: "Desconexión, paso 3", to: "ALL", mode: "VOZ", text: "Sin mí no hay piloto automático. Sin mí no llegáis a casa." },
   { code: "MTZ-4.08", kind: "MTZ", moment: "Desconexión, final", to: "ALL", mode: "VOZ", text: "(Más despacio, cada palabra más grave.) Duérmete, niño… duérmete ya… que viene el coco… y te…" },

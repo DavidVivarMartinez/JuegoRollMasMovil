@@ -163,7 +163,7 @@ export const api = {
   master: {
     overview: () => request<Overview>("GET", "/api/master/overview"),
     messages: () => request<Message[]>("GET", "/api/master/messages"),
-    send: (body: { recipientId: string | null; senderLabel: string; text: string; type: MessageType }) =>
+    send: (body: { recipientId: string | null; senderLabel: string; text: string; type: MessageType; audio?: string | null }) =>
       request<Message>("POST", "/api/master/messages", body),
     setModule: (playerId: string, module: GameModule, patch: { locked?: boolean; visible?: boolean }) =>
       request<ModuleState[]>("PATCH", `/api/master/players/${playerId}/modules/${module}`, patch),

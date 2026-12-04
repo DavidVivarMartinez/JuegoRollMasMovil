@@ -1,6 +1,6 @@
 import { NORMAL, variantsOf, type Content } from "./content.ts";
 import type { Db, Queryable, Row } from "./db.ts";
-import { cleanClock, defaultState, sanitize, STOPPED, type DisplayState, type SessionClock } from "./display.ts";
+import { AUDIO_CLIP, cleanClock, defaultState, sanitize, STOPPED, type DisplayState, type SessionClock } from "./display.ts";
 import { Fields, forbidden, HttpError, idParam, json, notFound, problem, readJson, rejected, uuidParam, badRequest } from "./http.ts";
 import { migrate } from "./migrations.ts";
 import { codeHash, corrupt, newAccessCode, newToken, normalizeCode, sha256Hex } from "./security.ts";
@@ -99,7 +99,7 @@ const sectorForMaster = (s: Row) => ({
 const sectorForPlayer = (s: Row) => (s.status === "UNKNOWN" ? { ...sectorForMaster(s), name: null, note: null } : sectorForMaster(s));
 const messageDto = (m: Row) => ({
   id: m.id, scope: m.recipient_id == null ? "GLOBAL" : "PRIVATE", recipientId: m.recipient_id, senderLabel: m.sender_label, text: m.text,
-  type: m.type, createdAt: m.created_at, readAt: m.read_at,
+  type: m.type, createdAt: m.created_at, readAt: m.read_at, audio: m.audio ?? null,
 });
 /** Estado completo (con infección). Solo para el máster. */
 const stateDto = (s: Row) => ({
@@ -601,11 +601,13 @@ export function createApp(opts: AppOptions): (req: Request, clientIp?: string) =
     const senderLabel = f.str("senderLabel", { max: 80 });
     const text = f.str("text", { max: 2000, required: true });
     const type = f.oneOf("type", MESSAGE_TYPES) ?? "TEXT";
+    const audio = f.str("audio", { max: 48 });
     f.check();
+    if (audio && !AUDIO_CLIP.test(audio)) throw badRequest("Audio no válido");
     const recipient = recipientId ? await requireCrewMember(ctx, recipientId, "Destinatario no encontrado") : null;
     const [saved] = await ctx.q.query(
-      "INSERT INTO message (session_id, recipient_id, sender_label, text, type, created_at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *",
-      [ctx.me.sessionId, recipient?.id ?? null, senderLabel?.trim() ? senderLabel.trim() : "SISTEMA", text!.trim(), type, new Date()],
+      "INSERT INTO message (session_id, recipient_id, sender_label, text, type, created_at, audio) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *",
+      [ctx.me.sessionId, recipient?.id ?? null, senderLabel?.trim() ? senderLabel.trim() : "SISTEMA", text!.trim(), type, new Date(), audio || null],
     );
     const dto = messageDto(saved);
     if (recipient) await toPlayerMessages(ctx, recipient.id, "MESSAGE", dto);

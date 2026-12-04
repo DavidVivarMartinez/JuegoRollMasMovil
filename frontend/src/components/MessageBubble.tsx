@@ -1,3 +1,4 @@
+import { playLocal } from "../lib/audio";
 import type { Message } from "../lib/types";
 
 export function formatTime(iso: string): string {
@@ -31,6 +32,15 @@ export default function MessageBubble({ message, action }: { message: Message; a
         <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
       </header>
       <p className="mt-1 whitespace-pre-wrap text-[15px] leading-snug">{message.text}</p>
+      {message.audio && (
+        <button
+          type="button"
+          onClick={() => void playLocal(message.audio!)}
+          className="mt-2 min-h-[40px] rounded border border-current px-3 active:bg-white/10"
+        >
+          <span className="text-[11px] tracking-widest">▶ ESCUCHAR</span>
+        </button>
+      )}
       {action && (
         <div className="mt-2 flex justify-end">
           {action.done ? (

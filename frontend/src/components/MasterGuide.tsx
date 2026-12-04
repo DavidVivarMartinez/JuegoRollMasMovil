@@ -11,6 +11,7 @@ import {
   type GuideAct,
   type GuideScene,
 } from "../lib/guide";
+import { bySurname, byMinutes, CLIPS, clipFor, fillMinutes, hasAudio, minutesOf, playLocal } from "../lib/audio";
 import { BANK_BY_CODE, MESSAGE_BANK, SENDER_FOR_KIND, fillSurname, surnameOf, type BankMessage } from "../lib/messageBank";
 import type {
   DisplayState,
@@ -77,6 +78,8 @@ export interface SendInput {
   senderLabel: string;
   text: string;
   type: MessageType;
+  /** grabación para el móvil del destinatario */
+  audio?: string | null;
 }
 
 /**
@@ -190,6 +193,11 @@ export default function MasterGuide({
     if (!display) return;
     const key = `ZONE:${zone}`;
     onDisplayChange(ensureScene({ ...display, scene: key, variant }, key, summaries, ZONE_ASPECT), true);
+  };
+  /** Manda una grabación a la TV: suena en el altavoz de la mesa. */
+  const playOnTv = (clip: string) => {
+    if (!display) return;
+    onDisplayChange({ ...display, audio: { clip, nonce: Date.now() } }, true);
   };
   const blackoutOn = display?.overlay?.type === "BLACKOUT";
   const toggleBlackout = () => {
@@ -423,6 +431,7 @@ export default function MasterGuide({
                 onBlackout={toggleBlackout}
                 fileByCode={fileByCode}
                 onUnlock={(f) => onUpdateFile(f.id, { status: "UNLOCKED" })}
+                onPlayAudio={playOnTv}
                 missionsPending={(s.missions ?? []).some((c) => missionByCode(c)?.status === "HIDDEN")}
                 onActivateMissions={() => activateMissions(s.missions ?? (s.code === "A1" && act.n === 3 ? ACT3_MISSIONS : []))}
                 sent={st.sent}
@@ -508,8 +517,41 @@ export default function MasterGuide({
                     </span>
                     <span className="truncate text-term-dim">{m.moment}</span>
                     {m.mode === "VOZ" && <Badge tone="amber">VOZ</Badge>}
+                    {hasAudio(m.code) && <Badge tone="cyan">AUDIO</Badge>}
                   </div>
                   <div className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-term-green/85">{m.text}</div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Block>
+
+        {/* grabaciones que no son mensajes del banco */}
+        <Block title="OTRAS GRABACIONES">
+          <ul className="space-y-1.5">
+            {EXTRA_CLIPS.filter((c) => c.clip in CLIPS).map((c) => (
+              <li key={c.clip} className="flex items-center gap-2 rounded border border-term-line/70 px-2 py-1.5">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] tracking-widest text-term-cyan">
+                    {c.clip} · {Math.round(CLIPS[c.clip].seconds)} S
+                  </div>
+                  <div className="text-[12px] leading-snug text-term-green/85">{c.what}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => playOnTv(c.clip)}
+                  aria-label={`Sonar ${c.clip} en la TV`}
+                  className="min-h-[36px] shrink-0 rounded border border-term-cyan px-2 text-[10px] tracking-widest text-term-cyan"
+                >
+                  ▶ TV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void playLocal(c.clip)}
+                  aria-label={`Escuchar ${c.clip} aquí`}
+                  className="min-h-[36px] shrink-0 rounded border border-term-line px-2 text-[10px] tracking-widest text-term-dim"
+                >
+                  ▶ AQUÍ
                 </button>
               </li>
             ))}
@@ -565,6 +607,10 @@ export default function MasterGuide({
           players={players}
           carrierId={st.carrierId}
           onClose={() => setComposer(null)}
+          onPlayTv={(clip) => {
+            playOnTv(clip);
+            setSt((s) => ({ ...s, sent: { ...s.sent, [composer.code]: true } }));
+          }}
           onRead={() => {
             setSt((s) => ({ ...s, sent: { ...s.sent, [composer.code]: true } }));
             setComposer(null);
@@ -581,6 +627,15 @@ export default function MasterGuide({
     </div>
   );
 }
+
+/** Grabaciones que no salen de un mensaje del banco: las señales, la tableta de Mar y el epílogo. */
+const EXTRA_CLIPS = [
+  { clip: "DOC-02", what: "Señal de socorro recortada (acto 1, la señal)" },
+  { clip: "DOC-04", what: "Aviso automático de Erebus (acto 1, aproximación)" },
+  { clip: "DOC-12", what: "Vídeo de Mar en su tableta, con «Aurora»" },
+  { clip: "DOC-03", what: "Señal completa de Mar (acto 4, registros sellados)" },
+  { clip: "EPI-04", what: "Epílogo «Experimento 4»: MATRIZ despierta a otra tripulación" },
+];
 
 /** Botones de cuenta atrás de una escena; el oxígeno sale ya calculado para 0, 1 o 2 bombonas con el retraso actual. */
 function countdownOptions(scene: GuideScene, delayMin: number): { text: string; label: string; minutes: number }[] {
@@ -636,6 +691,7 @@ function SceneCard({
   onBlackout,
   fileByCode,
   onUnlock,
+  onPlayAudio,
   missionsPending,
   onActivateMissions,
   sent,
@@ -664,6 +720,7 @@ function SceneCard({
   onBlackout: () => void;
   fileByCode: (code: string) => GameFile | null;
   onUnlock: (f: GameFile) => void;
+  onPlayAudio: (clip: string) => void;
   missionsPending: boolean;
   onActivateMissions: () => void;
   sent: Record<string, boolean>;
@@ -735,6 +792,19 @@ function SceneCard({
                 </button>
               );
             })}
+            {(scene.docs ?? [])
+              .filter((code) => code in CLIPS)
+              .map((code) => (
+                <button
+                  key={`voz-${code}`}
+                  type="button"
+                  onClick={() => onPlayAudio(code)}
+                  aria-label={`Sonar ${code} en la TV`}
+                  className="min-h-[34px] rounded border border-term-cyan px-2 text-[10px] tracking-widest text-term-cyan"
+                >
+                  ▶ {code} EN LA TV
+                </button>
+              ))}
             {missionsPending && (
               <button type="button" onClick={onActivateMissions} className="min-h-[34px] rounded border border-term-cyan px-2 text-[10px] tracking-widest text-term-cyan">
                 ACTIVAR OBJETIVOS
@@ -790,6 +860,7 @@ function Composer({
   onClose,
   onRead,
   onSend,
+  onPlayTv,
 }: {
   msg: BankMessage;
   players: PlayerOverview[];
@@ -797,6 +868,8 @@ function Composer({
   onClose: () => void;
   onRead: () => void;
   onSend: (input: SendInput) => Promise<void>;
+  /** suena la grabación en la TV (y el mensaje queda marcado) */
+  onPlayTv: (clip: string) => void;
 }) {
   const byCode = (code: string) => players.find((p) => p.player.characterCode === code)?.player.id ?? "";
   const defaultRecipient =
@@ -804,13 +877,31 @@ function Composer({
   const needsSurname = /\[apellido\]/i.test(msg.text);
   const [recipient, setRecipient] = useState(defaultRecipient);
   const surnameFor = (id: string) => surnameOf(players.find((p) => p.player.id === id)?.player.characterName);
-  const [surnameOfId, setSurnameOfId] = useState(msg.code === "MTZ-4.04" ? carrierId ?? "" : defaultRecipient);
-  const [text, setText] = useState(() => fillSurname(msg.text, surnameFor(surnameOfId)));
+  const [surnameOfId, setSurnameOfId] = useState(
+    msg.code === "MTZ-4.04" ? carrierId ?? "" : msg.code === "MTZ-4.05" ? byCode("ENGINEER") : defaultRecipient,
+  );
+  const withAudio = hasAudio(msg.code);
+  const minuteOptions = byMinutes(msg.code) ? minutesOf(msg.code) : [];
+  const [minutes, setMinutes] = useState<number | null>(minuteOptions[0] ?? null);
+  // a Álex, MATRIZ le llama «Jefe Arrieta» al apagarla (así está grabado)
+  const fill = (id: string, m: number | null) => {
+    const surname = surnameFor(id);
+    return fillMinutes(fillSurname(msg.text, msg.code === "MTZ-4.05" && surname === "Arrieta" ? "Jefe Arrieta" : surname), m);
+  };
+  const [text, setText] = useState(() => fill(surnameOfId, minutes));
   const [sending, setSending] = useState(false);
   const pickSurname = (id: string) => {
     setSurnameOfId(id);
-    setText(fillSurname(msg.text, surnameFor(id)));
+    setText(fill(id, minutes));
   };
+  const pickMinutes = (m: number) => {
+    setMinutes(m);
+    setText(fill(surnameOfId, m));
+  };
+  const clip = withAudio ? clipFor(msg.code, { surname: surnameFor(surnameOfId), minutes }) : null;
+  // las privadas llevan la voz al móvil del destinatario; a todos, mejor en la TV
+  const [voiceToPhone, setVoiceToPhone] = useState(true);
+  const sendsVoice = !!clip && !!recipient && voiceToPhone;
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 lg:items-center" onClick={onClose}>
@@ -829,11 +920,13 @@ function Composer({
         </div>
         {msg.mode === "VOZ" && (
           <div className="rounded border border-term-amber/70 px-2 py-1.5 text-[11px] text-term-amber">
-            LÉELA EN VOZ ALTA, DESPACIO Y SIN ENTONACIÓN. MANDARLA TAMBIÉN POR LA APP ES OPCIONAL.
+            {withAudio
+              ? "PONLA EN LA TV CON SU VOZ GRABADA, O LÉELA TÚ DESPACIO Y SIN ENTONACIÓN. MANDARLA TAMBIÉN POR LA APP ES OPCIONAL."
+              : "LÉELA EN VOZ ALTA, DESPACIO Y SIN ENTONACIÓN. MANDARLA TAMBIÉN POR LA APP ES OPCIONAL."}
           </div>
         )}
         {msg.hint && <div className="text-[11px] leading-snug text-term-green/70">Pista: {msg.hint}</div>}
-        {needsSurname && (
+        {(needsSurname || (withAudio && bySurname(msg.code))) && (
           <label className="block text-[10px] tracking-widest text-term-dim">
             APELLIDO DE
             <select
@@ -849,6 +942,55 @@ function Composer({
               ))}
             </select>
           </label>
+        )}
+        {minuteOptions.length > 0 && (
+          <label className="block text-[10px] tracking-widest text-term-dim">
+            MINUTOS QUE QUEDAN
+            <select
+              value={minutes ?? ""}
+              onChange={(e) => pickMinutes(Number(e.target.value))}
+              className="mt-1 min-h-[38px] w-full rounded border border-term-line bg-term-bg px-2 text-[12px] text-term-green"
+            >
+              {minuteOptions.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {withAudio && (
+          <div className="space-y-2 rounded border border-term-cyan/60 px-2 py-2">
+            <div className="text-[10px] tracking-widest text-term-cyan">
+              VOZ GRABADA{clip ? ` · ${clip} · ${Math.round(CLIPS[clip].seconds)} S` : ""}
+            </div>
+            {clip ? (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onPlayTv(clip)}
+                  className="min-h-[40px] rounded border border-term-cyan bg-term-cyan/10 px-3 text-[11px] tracking-widest text-term-cyan"
+                >
+                  ▶ EN LA TV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void playLocal(clip)}
+                  className="min-h-[40px] rounded border border-term-line px-3 text-[11px] tracking-widest text-term-dim"
+                >
+                  ▶ ESCUCHAR AQUÍ
+                </button>
+              </div>
+            ) : (
+              <p className="text-[11px] text-term-dim">Elige {minuteOptions.length ? "los minutos" : "el apellido"} para la voz.</p>
+            )}
+            {clip && recipient && (
+              <label className="flex items-center gap-2 text-[11px] text-term-green/85">
+                <input type="checkbox" checked={voiceToPhone} onChange={(e) => setVoiceToPhone(e.target.checked)} />
+                Al mandarlo en privado, que suene también en su móvil
+              </label>
+            )}
+          </div>
         )}
         <label className="block text-[10px] tracking-widest text-term-dim">
           PARA
@@ -887,6 +1029,7 @@ function Composer({
                   senderLabel: SENDER_FOR_KIND[msg.kind],
                   text: text.trim(),
                   type: msg.kind === "MTZ" ? "SYSTEM" : "TEXT",
+                  audio: sendsVoice ? clip : null,
                 });
               } finally {
                 setSending(false);

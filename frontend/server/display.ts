@@ -22,6 +22,19 @@ export interface DisplayState {
   variant: string;
   /** solo lo cambia el servidor */
   clock: SessionClock;
+  /** última voz que el máster ha mandado a la TV; suena cuando cambia el nonce */
+  audio: AudioCue | null;
+}
+
+/** clip: nombre del audio (frontend/public/audio/<clip>.mp3); nonce: cambia en cada orden de reproducir. */
+export interface AudioCue { clip: string; nonce: number }
+/** Nombre de un audio: letras, números, punto, guion y guion bajo (MTZ-2.02_okafor, DOC-12...). */
+export const AUDIO_CLIP = /^[A-Za-z0-9._-]{1,48}$/;
+
+function sanitizeAudio(a: any): AudioCue | null {
+  if (!a || typeof a !== "object" || typeof a.clip !== "string" || !AUDIO_CLIP.test(a.clip)) return null;
+  const nonce = typeof a.nonce === "number" && Number.isFinite(a.nonce) ? Math.trunc(a.nonce) : 0;
+  return nonce > 0 ? { clip: a.clip, nonce } : null;
 }
 
 export const STOPPED: SessionClock = { elapsedMs: 0, runningSince: null };
@@ -88,7 +101,7 @@ function sanitizeScene(scene: any): SceneState {
 /** Acota y corrige el estado: nunca rechaza, para que un fallo menor del cliente no deje la TV sin actualizar. */
 export function sanitize(s: any, mapIds: Set<number>, zoneVariants: Map<string, string[]>): DisplayState {
   if (s == null || typeof s !== "object") {
-    return { rev: "server", scene: "STATION", scenes: {}, overlay: { type: "NONE", title: null, text: null }, glitch: false, showCountdown: true, variant: NORMAL, clock: STOPPED };
+    return { rev: "server", scene: "STATION", scenes: {}, overlay: { type: "NONE", title: null, text: null }, glitch: false, showCountdown: true, variant: NORMAL, clock: STOPPED, audio: null };
   }
   const scenes: Record<string, SceneState> = {};
   let count = 0;
@@ -110,7 +123,7 @@ export function sanitize(s: any, mapIds: Set<number>, zoneVariants: Map<string, 
     !o || typeof o.type !== "string" || !OVERLAYS.has(o.type)
       ? { type: "NONE", title: null, text: null }
       : { type: o.type, title: truncate(o.title, 120), text: truncate(o.text, 1000) };
-  return { rev: truncate(s.rev, 60), scene, scenes, overlay, glitch: !!s.glitch, showCountdown: !!s.showCountdown, variant, clock: STOPPED };
+  return { rev: truncate(s.rev, 60), scene, scenes, overlay, glitch: !!s.glitch, showCountdown: !!s.showCountdown, variant, clock: STOPPED, audio: sanitizeAudio(s.audio) };
 }
 
 /** El reloj guardado; admite también el formato numérico (segundos) con el que lo escribía el backend anterior. */
@@ -153,5 +166,6 @@ export function defaultState(crew: { id: string; name: string; character_code: s
     showCountdown: true,
     variant: NORMAL,
     clock: STOPPED,
+    audio: null,
   };
 }
