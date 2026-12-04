@@ -25,7 +25,14 @@ interface Principal {
   name: string;
   characterName: string | null;
   lastSeenAt: Date | null;
+  /** hash del token con el que ha entrado este dispositivo */
+  tokenHash?: string;
+  /** máster en un dispositivo más (su token está en master_token, no en player) */
+  extraDevice?: boolean;
 }
+
+/** Dispositivos a la vez con el código del máster; al pasar de aquí sale el más antiguo de los extra. */
+const MAX_MASTER_DEVICES = 6;
 
 interface Ctx {
   q: Queryable;
@@ -359,9 +366,22 @@ export function createApp(opts: AppOptions): (req: Request, clientIp?: string) =
     if (!header || !header.startsWith("Bearer ")) return null;
     const token = header.slice(7).trim();
     if (!token) return null;
-    const [p] = await db.query("SELECT id, session_id, role, name, character_name, last_seen_at FROM player WHERE token_hash = $1", [sha256Hex(token)]);
+    const hash = sha256Hex(token);
+    let [p] = await db.query("SELECT id, session_id, role, name, character_name, last_seen_at FROM player WHERE token_hash = $1", [hash]);
+    let extraDevice = false;
+    if (!p) {
+      [p] = await db.query(
+        `SELECT p.id, p.session_id, p.role, p.name, p.character_name, p.last_seen_at
+         FROM master_token t JOIN player p ON p.id = t.player_id WHERE t.token_hash = $1 AND p.role = 'MASTER'`,
+        [hash],
+      );
+      extraDevice = !!p;
+    }
     if (!p) return null;
-    return { playerId: p.id, sessionId: p.session_id, role: p.role, name: p.name, characterName: p.character_name, lastSeenAt: p.last_seen_at };
+    return {
+      playerId: p.id, sessionId: p.session_id, role: p.role, name: p.name, characterName: p.character_name, lastSeenAt: p.last_seen_at,
+      tokenHash: hash, extraDevice,
+    };
   }
 
   /** Limitador de intentos de entrada con código (por cliente, ventana de 1 minuto). */
@@ -399,6 +419,11 @@ export function createApp(opts: AppOptions): (req: Request, clientIp?: string) =
 
   /** Cierra la sesión del dispositivo actual (revoca el token). */
   route("POST", "/api/session/leave", "ANY", async (ctx) => {
+    if (ctx.me.extraDevice) {
+      // un máster de más que sale: los otros dispositivos del máster siguen dentro
+      await ctx.q.query("DELETE FROM master_token WHERE token_hash = $1", [ctx.me.tokenHash]);
+      return;
+    }
     await ctx.q.query("UPDATE player SET token_hash = NULL, token_issued_at = NULL, last_seen_at = NULL WHERE id = $1", [ctx.me.playerId]);
   }, 204);
 
@@ -663,6 +688,33 @@ export function createApp(opts: AppOptions): (req: Request, clientIp?: string) =
     return dto;
   });
 
+  // ---- canal de notas entre másteres (los jugadores y la pantalla no lo ven)
+
+  const noteDto = (n: Row) => ({ id: String(n.id), author: n.author, text: n.text, createdAt: n.created_at });
+
+  route("GET", "/api/master/notes", MASTER, async (ctx) => {
+    const rows = await ctx.q.query(
+      `SELECT * FROM (SELECT * FROM master_note WHERE session_id = $1 ORDER BY created_at DESC, id DESC LIMIT 200) t
+       ORDER BY created_at, id`,
+      [ctx.me.sessionId],
+    );
+    return rows.map(noteDto);
+  });
+
+  route("POST", "/api/master/notes", MASTER, async (ctx, _p, req) => {
+    const f = new Fields(await readJson(req));
+    const author = f.str("author", { max: 30 });
+    const text = f.str("text", { max: 500, required: true });
+    f.check();
+    if (!text!.trim()) throw badRequest("La nota está vacía");
+    const [n] = await ctx.q.query("INSERT INTO master_note (session_id, author, text, created_at) VALUES ($1, $2, $3, $4) RETURNING *", [
+      ctx.me.sessionId, author?.trim() ? author.trim().toUpperCase() : "MÁSTER", text!.trim(), new Date(),
+    ]);
+    const dto = noteDto(n);
+    await toMaster(ctx, "MASTER_NOTE", dto);
+    return dto;
+  }, 201);
+
   /** Expulsa el dispositivo del jugador: deberá volver a introducir su código. */
   route("POST", "/api/master/players/:playerId/revoke", MASTER, async (ctx, p) => {
     const [player] = await ctx.q.query(
@@ -670,6 +722,7 @@ export function createApp(opts: AppOptions): (req: Request, clientIp?: string) =
       [uuidParam(p.playerId), ctx.me.sessionId],
     );
     if (!player) throw notFound("Jugador no encontrado");
+    await ctx.q.query("DELETE FROM master_token WHERE player_id = $1", [uuidParam(p.playerId)]);
     await audit(ctx, "REVOKE_TOKEN", player.name, null);
   }, 204);
 
@@ -1067,10 +1120,23 @@ export function createApp(opts: AppOptions): (req: Request, clientIp?: string) =
     if (!code) throw invalid;
     const token = newToken();
     return db.tx(async (q) => {
-      const [player] = await q.query("UPDATE player SET token_hash = $2, token_issued_at = $3 WHERE access_code_hash = $1 RETURNING *", [
-        sha256Hex(code), sha256Hex(token), new Date(),
-      ]);
-      if (!player) throw invalid;
+      const [found] = await q.query("SELECT * FROM player WHERE access_code_hash = $1", [sha256Hex(code)]);
+      if (!found) throw invalid;
+      let player = found;
+      if (found.role === "MASTER" && found.token_hash) {
+        // el máster puede estar en varios dispositivos a la vez (técnico y narrador): el que ya estaba sigue dentro.
+        // Los jugadores y la pantalla no: entrar en otro sitio echa al anterior.
+        await q.query("INSERT INTO master_token (token_hash, player_id, issued_at) VALUES ($1, $2, $3)", [sha256Hex(token), found.id, new Date()]);
+        await q.query(
+          `DELETE FROM master_token WHERE player_id = $1 AND token_hash NOT IN (
+             SELECT token_hash FROM master_token WHERE player_id = $1 ORDER BY issued_at DESC LIMIT ${MAX_MASTER_DEVICES - 1})`,
+          [found.id],
+        );
+      } else {
+        [player] = await q.query("UPDATE player SET token_hash = $2, token_issued_at = $3 WHERE id = $1 RETURNING *", [
+          found.id, sha256Hex(token), new Date(),
+        ]);
+      }
       await q.query("INSERT INTO audit_log (session_id, actor_id, actor_label, action, target, created_at) VALUES ($1,$2,$3,'JOIN',$4,$5)", [
         player.session_id, player.id, player.name, player.role, new Date(),
       ]);

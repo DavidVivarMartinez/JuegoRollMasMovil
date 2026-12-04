@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import JoinCover from "../components/JoinCover";
 import { api, ApiError } from "../lib/api";
 import { homeFor, loadSession, saveSession } from "../lib/auth";
 import { primeAudio } from "../lib/notify";
@@ -67,8 +68,15 @@ export default function JoinPage() {
   };
 
   return (
-    <div className="scanlines safe-top safe-bottom flex min-h-full flex-col items-center justify-center overflow-y-auto bg-term-bg px-4 py-10 text-term-green">
-      <div className="w-full max-w-sm">
+    <div className="scanlines relative flex min-h-full flex-col overflow-y-auto bg-term-bg text-term-green">
+      <JoinCover />
+      <div className="safe-top safe-bottom relative z-10 mx-auto flex w-full max-w-sm flex-1 flex-col px-4 pb-8">
+        {/* el título queda sobre el eclipse de la portada */}
+        <div className="flex min-h-[44vh] flex-col items-center justify-end pb-6 text-center sm:min-h-[52vh]">
+          <div className="text-[10px] tracking-[0.6em] text-term-dim">PROTOCOLO</div>
+          <div className="join-glow mt-1 text-[44px] font-bold leading-none tracking-[0.22em]">ECLIPSE</div>
+        </div>
+        <div className="rounded border border-term-line/80 bg-term-bg/80 p-4 backdrop-blur-[2px]">
         <div className="text-[10px] tracking-[0.4em] text-term-dim">COMPAÑÍA ESTIGIA · TRANSPORTE TX-41</div>
         <h1 className="mt-2 text-2xl font-bold tracking-widest">
           TX-41 <span className="text-term-dim">//</span> TERMINAL
@@ -115,6 +123,7 @@ export default function JoinPage() {
         <p className="mt-6 text-[10px] leading-relaxed text-term-faint">
           AVISO: el acceso no autorizado a sistemas de la corporación constituye un delito según el Código Orbital 2187/4.
         </p>
+        </div>
       </div>
     </div>
   );

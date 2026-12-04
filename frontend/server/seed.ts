@@ -107,6 +107,7 @@ export async function resetGame(q: Queryable, content: Content, sessionId: strin
     ]);
   }
   await q.query("DELETE FROM message WHERE session_id = $1", [sessionId]);
+  await q.query("DELETE FROM master_note WHERE session_id = $1", [sessionId]);
   await q.query("DELETE FROM player_action WHERE session_id = $1", [sessionId]);
   await q.query("DELETE FROM display_state WHERE session_id = $1", [sessionId]);
   await q.query("UPDATE module_state SET locked = FALSE, visible = TRUE, updated_at = $2 WHERE session_id = $1", [sessionId, now]);

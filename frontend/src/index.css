@@ -151,3 +151,31 @@ nav,
   .glitch, .alert-flash, .blink, .slide-in { animation: none; }
   .alert-flash { background-color: rgba(255, 77, 77, 0.5); }
 }
+
+/* ---- portada de la pantalla de entrada */
+@keyframes join-twinkle {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.85; }
+}
+@keyframes join-pulse {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+@keyframes join-boot-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes join-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.join-star { animation: join-twinkle 4.5s ease-in-out infinite; opacity: 0.4; }
+.join-corona { animation: join-pulse 6s ease-in-out infinite; transform-origin: center; }
+.join-diamond { animation: join-pulse 3s ease-in-out infinite; }
+.join-boot { opacity: 0; animation: join-boot-in 0.35s ease-out forwards; }
+.join-caret { animation: join-boot-in 0.35s ease-out forwards, join-blink 1s steps(1) 2.6s infinite; }
+.join-glow { text-shadow: 0 0 14px rgba(57, 255, 138, 0.55), 0 0 2px rgba(57, 255, 138, 0.9); }
+@media (prefers-reduced-motion: reduce) {
+  .join-star, .join-corona, .join-diamond, .join-caret { animation: none; }
+  .join-boot { animation: none; opacity: 1; }
+}
