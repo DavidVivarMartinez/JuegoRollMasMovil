@@ -25,20 +25,20 @@ const PARALLELS = [-90, -60, -30, 0, 30, 60, 90];
 export default function JoinCover() {
   return (
     <div className="join-cover pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      {/* estrellas */}
-      <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
-        {STARS.map((s, i) => (
-          <circle
-            key={i}
-            cx={s.x}
-            cy={s.y}
-            r={s.s * 0.12}
-            className="join-star"
-            style={{ animationDelay: `${s.d}s` }}
-            fill="var(--color-term-green)"
-          />
-        ))}
-      </svg>
+      {/* estrellas (puntos sueltos, para que no se estiren en pantallas anchas) */}
+      {STARS.map((st, i) => (
+        <span
+          key={i}
+          className="join-star absolute rounded-full bg-term-green"
+          style={{
+            left: `${st.x}%`,
+            top: `${st.y}%`,
+            width: `${st.s * 1.6}px`,
+            height: `${st.s * 1.6}px`,
+            animationDelay: `${st.d}s`,
+          }}
+        />
+      ))}
 
       {/* el eclipse */}
       <svg
@@ -112,7 +112,7 @@ export default function JoinCover() {
       </svg>
 
       {/* arranque del sistema */}
-      <div className="absolute bottom-3 left-3 font-mono text-[9px] leading-[1.6] text-term-dim/70 sm:bottom-auto sm:top-4">
+      <div className="absolute left-4 top-4 hidden font-mono text-[9px] leading-[1.6] text-term-dim/70 sm:block">
         {BOOT.map((line, i) => (
           <div key={line} className="join-boot" style={{ animationDelay: `${0.25 + i * 0.35}s` }}>
             {line}
